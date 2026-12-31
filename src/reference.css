@@ -1,0 +1,192 @@
+:root {
+  --bg: #f3f2f8;
+  --surface: #fcfbff;
+  --inset: #edeef7;
+  --ink: #111329;
+  --muted: #4e5572;
+  --border: #dedfed;
+  --control-border: #8b90a9;
+  --accent: #273de5;
+  --focus: #344cf0;
+  --action: #273de5;
+  --on-accent: #fff;
+  --highlight: #e5e9ff;
+  --glass: #f8f8fd;
+  --glass-tint: #f9f8fbd9;
+  --success: #126034;
+  --success-bg: #d9f5e2;
+  --glass-edge: #ffffffd9;
+  --lift: 0 3px 12px #22254b12;
+  --blue-fill: linear-gradient(165deg, #4358ff, #192adb);
+  --radius: 1.15rem;
+}
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(#f3f2f8, #0a0d19);
+    --surface: light-dark(#fcfbff, #141929);
+    --inset: light-dark(#edeef7, #1a2032);
+    --ink: light-dark(#111329, #f7f7ff);
+    --muted: light-dark(#4e5572, #b7bfd8);
+    --border: light-dark(#dedfed, #30374d);
+    --control-border: light-dark(#8b90a9, #65708d);
+    --accent: light-dark(#273de5, #a6b4ff);
+    --focus: light-dark(#344cf0, #a6b4ff);
+    --highlight: light-dark(#e5e9ff, #252e53);
+    --glass: light-dark(#f8f8fd, #1a2034);
+    --glass-tint: light-dark(#f9f8fbd9, #20283bd9);
+    --glass-edge: light-dark(#ffffffd9, #b8c9ff45);
+    --success: light-dark(#126034, #a1f3bc);
+    --success-bg: light-dark(#d9f5e2, #193b2c);
+    --lift: 0 3px 12px light-dark(#22254b12, #0005);
+  }
+}
+@supports not (color: light-dark(white, black)) {
+  :root[data-theme=dark] {
+    --bg:#0a0d19; --surface:#141929; --inset:#1a2032; --ink:#f7f7ff; --muted:#b7bfd8;
+    --border:#30374d; --control-border:#65708d; --accent:#a6b4ff; --focus:#a6b4ff;
+    --highlight:#252e53; --glass:#1a2034; --glass-tint:#20283bd9; --glass-edge:#b8c9ff45;
+    --success:#a1f3bc; --success-bg:#193b2c; --lift:0 3px 12px #0005;
+  }
+}
+#root { isolation: isolate }
+.site-header { border-color: transparent; background: transparent; z-index: 1 }
+.brand { font-size: 1.35rem; font-style: normal; font-weight: 900; letter-spacing: -.04em }
+.brand small { font-size: 1em; font-weight: 500; color: inherit; letter-spacing: -.035em }
+main { position: relative }
+.interface-ribbon { position: absolute; pointer-events: none; z-index: -1; right: 0; top: -4.25rem; width: min(78vw, 34rem); height: 9rem; background: url('./orange-ribbon.webp') right top / 100% 100% no-repeat; opacity: .85 }
+.training-heading { margin-bottom: 1.05rem; gap: .5rem }
+.training-heading h1 { font-weight: 825 }
+.training-heading p { margin-top: .28rem }
+.training-section, .panel, .training-calendar { box-shadow: var(--lift) }
+.training-button-primary, .training-button-primary:visited { background: var(--blue-fill); color: white; border-color: transparent }
+.training-button-primary:hover:not(:disabled) { background: #172bd8; color: white; border-color: transparent }
+.today-layout { grid-template-columns: minmax(0, 1fr); gap: .8rem }
+.today-layout .today-annual { padding: 1rem }
+.annual-heading, .annual-caption, .week-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem }
+.annual-heading h2, .week-heading h2 { margin: 0; font-size: 1.15rem }
+.annual-heading > span { display: inline-flex; align-items: center; gap: .27rem; background: var(--inset); border-radius: 999px; padding: .25rem .55rem; font-size: .78rem }
+.annual-heading svg { width: 1rem; height: 1rem }
+.annual-count { display: grid; gap: .24rem; margin: .18rem 0 .6rem }
+.annual-count strong { font-size: clamp(3.45rem, 10vw, 5rem); line-height: 1.02; letter-spacing: -.055em; overflow-wrap: anywhere }
+.annual-count span, .annual-caption { color: var(--muted) }
+.annual-caption { margin-top: .35rem; flex-wrap: wrap; font-size: .79rem }
+.today-annual progress { display: block; width: 100%; height: .72rem }
+progress { accent-color: var(--action) }
+.today-annual progress { appearance: none; border: 0; border-radius: 999px; background: var(--inset) }
+.today-annual progress::-webkit-progress-bar { border-radius: 999px; background: var(--inset) }
+.today-annual progress::-webkit-progress-value { border-radius: 999px; background: var(--blue-fill) }
+.today-annual progress::-moz-progress-bar { border-radius: 999px; background: var(--blue-fill) }
+.session-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem }
+.session-metrics section { background: var(--surface); border: 1px solid var(--border); border-radius: .95rem; box-shadow: var(--lift); display: flex; align-items: center; gap: .48rem; padding: .7rem }
+.session-metrics svg { color: var(--accent); flex: none; width: 1.25rem }
+.session-metrics h2 { margin: 0; color: var(--muted); font-size: .78rem; font-weight: 550; text-wrap: initial }
+.session-metrics strong { font-size: 1.35rem; line-height: 1.18; overflow-wrap: anywhere }
+.today-week { margin-block: .3rem; min-width: 0 }
+.week-heading > span { color: var(--muted); font-size: .8rem }
+.today-week .training-day-picker { margin: .65rem 0 .8rem }
+.today-week .training-date-chip { min-height: 3.9rem; min-width: 0; padding: .2rem .1rem }
+.today-week .training-date-chip > small { font-size: .64rem; overflow-wrap: anywhere; max-width: 100% }
+.training-date-chip.is-complete { background: var(--success-bg); color: var(--success) }
+.training-date-chip.is-complete svg, .training-calendar-day svg { width: .9rem; height: .9rem }
+.today-week .training-date-chip.is-selected { background: var(--highlight); color: var(--ink); box-shadow: inset 0 0 0 2px var(--action) }
+.add-set-glass { width: 100%; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.25rem; border-radius: 999px; color: var(--accent); border: 1px solid var(--glass-edge); background: var(--glass); box-shadow: var(--lift), inset 0 1px 3px var(--glass-edge) }
+.today-quick, .today-records { min-width: 0 }
+.calendar-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: 0 0 .85rem; color: var(--muted); font-size: .76rem }
+.calendar-legend span { display: inline-flex; align-items: center; gap: .3rem }
+.calendar-legend span::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; background: var(--control-border) }
+.calendar-legend .legend-complete::before { background: var(--success) }
+.calendar-legend .legend-planned::before { background: var(--action) }
+.training-calendar { padding: .8rem }
+.training-calendar-cell { grid-template-rows: auto; border: 0; background: var(--inset) }
+.training-calendar-cell .training-calendar-day { width: 100%; min-height: 2.75rem; align-items: center; justify-content: center; background: transparent; font-size: .9rem; gap: .1rem }
+.training-calendar-cell.has-target > .training-calendar-day { background: var(--highlight); color: var(--ink) }
+.training-calendar-cell.is-complete > .training-calendar-day { background: var(--success-bg); color: var(--success) }
+.training-calendar-cell.is-rest > .training-calendar-day { color: var(--muted) }
+.training-calendar-cell.is-selected > .training-calendar-day { background: var(--highlight); color: var(--ink) }
+.training-calendar-cell.is-selected { outline-color: var(--action) }
+.day-dot { width: .36rem; height: .36rem; border-radius: 50%; background: var(--accent) }
+.calendar-selection .training-selected-day { gap: .85rem }
+.calendar-selection .training-inline-actions { flex-wrap: wrap }
+.plan-goal-hero { display: flex; justify-content: space-between; gap: .7rem; align-items: center; overflow: hidden }
+.plan-goal-hero h2, .plan-goal-hero p { margin-bottom: .2rem }
+.plan-goal-hero strong { font-size: clamp(2.35rem, 8vw, 3.6rem); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em; overflow-wrap: anywhere }
+.plan-goal-hero > svg { width: 3rem; height: 3rem; color: var(--accent); flex: none }
+.plan-goal-hero p { color: var(--muted); margin-top: .35rem }
+.plan-milestones { margin-bottom: .95rem }
+.plan-milestones h2 { font-size: 1rem; margin-bottom: .45rem }
+.plan-milestones > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--inset); border-radius: .9rem; gap: .15rem; padding: .2rem }
+.plan-milestones button { border-color: transparent; background: transparent; padding-inline: .12rem; font-size: .8rem }
+.plan-milestones button[aria-pressed=true] { background: var(--blue-fill); color: white }
+.plan-preview-link { width: 100%; justify-content: center; margin-bottom: 1rem; text-decoration: none }
+.stats-hero { margin-bottom: 1rem }
+.stats-hero strong { font-size: clamp(3rem, 9vw, 4.8rem); letter-spacing: -.055em; line-height: 1; display: block; overflow-wrap: anywhere }
+.stats-hero p { color: var(--muted); margin-bottom: 0 }
+.stats-first { margin-bottom: 1rem }
+.nav-primary .dock-add { display: grid; place-items: center; border-radius: 50%; color: white; background: var(--blue-fill); border: 1px solid #91a3ff; padding: 0; aspect-ratio: 1; align-self: center; justify-self: center; min-height: 0; width: 2.9rem; box-shadow: 0 4px 10px #233beb45 }
+.nav-primary { border-color: var(--glass-edge); box-shadow: 0 9px 30px #171b4b30, inset 0 1px var(--glass-edge) }
+.nav-primary a[aria-current=page] { color: var(--accent); background: var(--highlight) }
+.nav-primary .dock-add:hover:not(:disabled) { background: #182ccf }
+.quick-log-sheet { width: min(calc(100% - 1rem), 31rem); max-height: calc(100dvh - 1rem); border: 1px solid var(--glass-edge); border-radius: 1.65rem; background: var(--glass); color: var(--ink); padding: .9rem 1.15rem 1.25rem; box-shadow: 0 18px 70px #0005; margin: auto }
+.quick-log-sheet::backdrop { background: #12172c60; backdrop-filter: blur(5px) }
+.quick-log-sheet[open] { animation: sheet-in .24s cubic-bezier(.2,.75,.3,1) }
+@keyframes sheet-in { from { transform: translateY(1rem); opacity: .65 } }
+.sheet-handle { width: 2.5rem; height: .28rem; margin: 0 auto 1rem; border-radius: 999px; background: var(--control-border) }
+.sheet-heading { display:flex; justify-content:space-between; align-items:start; gap: .75rem }
+.sheet-heading h2 { font-size: 1.65rem; margin-bottom: .25rem }
+.sheet-heading p { color: var(--muted); margin-bottom: 0 }
+.sheet-round, .sheet-presets button { border: 1px solid var(--glass-edge); background: var(--inset); border-radius: 999px; box-shadow: var(--lift); color: var(--accent) }
+.sheet-round { width: 2.85rem; height: 2.85rem; display: grid; place-items: center; padding: 0 }
+.sheet-counter { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem; margin: 1.35rem 0 1.2rem }
+.sheet-counter label { display: grid; text-align: center }
+.sheet-counter input { appearance: textfield; width: 100%; background: transparent; border: 0; font-size: clamp(2.3rem, 15vw, 4.6rem); font-weight: 850; text-align: center; padding: 0; line-height: 1; font-variant-numeric: tabular-nums }
+.sheet-counter input::-webkit-inner-spin-button, .sheet-counter input::-webkit-outer-spin-button { appearance: none; margin: 0 }
+.sheet-presets { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem }
+.sheet-presets button { flex: 1 1 auto }
+.sheet-save { width: 100%; justify-content: center; border-radius: 999px }
+.sheet-details { display: block; margin: .45rem auto 0 }
+@supports (backdrop-filter: blur(1px)) {
+  .quick-log-sheet { background: var(--glass-tint); backdrop-filter: blur(24px) saturate(130%) }
+}
+@media (min-width: 700px) {
+  .today-layout { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .today-layout .today-annual, .session-metrics, .today-week { grid-column: 1 / -1 }
+  .today-week { max-width: 48rem }
+  .plan-preview-link { width: auto }
+}
+@media (max-width: 1023px) {
+  .nav-primary { grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--glass-tint) }
+  .nav-primary .dock-add { grid-column: 3; grid-row: 1 }
+  .app-navigation > .nav-more { position: absolute; z-index: 3; top: .55rem; right: 1rem; min-height: 2.75rem; min-width: 2.75rem; background: var(--glass); box-shadow: var(--lift); border: 1px solid var(--border); border-radius: 999px }
+  .app-navigation > .nav-more span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .app-navigation > .nav-more svg { width: 1rem; height: 1rem }
+  .quick-log-sheet { margin: auto 0 0; width: 100%; max-width: none; border-radius: 1.65rem 1.65rem 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)) }
+  .interface-ribbon { top: -4rem; height: 7rem; opacity: .8 }
+  .header-inner { padding-right: 4.25rem }
+  main { padding-top: 1rem }
+  .training-heading h1 { font-size: 2.2rem }
+}
+@media (prefers-reduced-motion: reduce) { .quick-log-sheet[open] { animation: none } }
+@media (prefers-reduced-transparency: reduce) { .nav-primary, .quick-log-sheet { background: var(--glass); backdrop-filter: none } }
+@media (forced-colors: active) { .interface-ribbon { display: none } .quick-log-sheet { background: Canvas; color: CanvasText } }
+
+@media (max-width: 699px) {
+  #root::before { content: ''; position: fixed; pointer-events: none; z-index: -1; inset: auto 0 -2.8rem auto; height: 8rem; width: 100%; transform: scaleX(-1) rotate(-4deg); background: url('./orange-ribbon.webp') right bottom / 80% 100% no-repeat; opacity: .75 }
+}
+
+.plan-fold { border-bottom: 1px solid var(--border); margin-bottom: .55rem }
+.plan-fold summary { display: flex; align-items: center; gap: .6rem; padding: .75rem .15rem; color: var(--ink); font-weight: 720; cursor: pointer }
+.plan-fold summary svg { color: var(--accent); width: 1.2rem; flex: none }
+.plan-fold summary small { color: var(--muted); margin-left: auto; text-align: end; font-weight: 500 }
+.plan-fold summary::after { content: ''; width: .43rem; height: .43rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-inline: .15rem .3rem }
+.plan-fold[open] summary::after { transform: rotate(225deg); margin-top: .4rem }
+.plan-fold > :not(summary) { margin-bottom: .75rem }
+.stats-milestones ul { padding: 0; list-style: none; margin: 0 0 .65rem }
+.stats-milestones li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding: .45rem 0; font-size: .86rem }
+.stats-milestones li span:first-child { display: inline-flex; gap: .4rem; align-items: center }
+.stats-milestones svg { height: 1rem; width: 1rem; color: var(--accent) }
+@media (max-width: 699px) {
+  :root[data-theme=dark] .today-layout .today-annual { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 0 }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) .today-layout .today-annual { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 0 }
+  }
+}
