@@ -32,6 +32,7 @@ test('energy level adjusts the suggestion reversibly and appears in history and 
   await expect(page.getByRole('button', { name: new RegExp(`January 11: ${saved} target, 0 logged, low energy, ${half} suggested`) })).toBeVisible()
 
   await page.getByRole('link', { name: 'Analytics', exact: true }).click()
+  await page.locator('summary', { hasText: 'Energy and workload' }).click()
   const panel = page.getByRole('region', { name: 'Energy and workload' })
   await panel.getByText('View energy data').click()
   await expect(panel.getByRole('row', { name: new RegExp(`2027-01-11 Low energy ${saved} ${half} 0`) })).toBeVisible()

@@ -14,9 +14,11 @@ The Node suite covers challenge boundaries, ISO weeks, planning models, volume l
 
 Before publishing, validate the installation on a physical Pixel 8. Install from Android Chrome at the final HTTPS origin. Launch from the home screen, toggle airplane mode, record a set, close and relaunch, then verify the set and a JSON export. A browser viewport and Chromium installability diagnostics do not exercise the Android launcher.
 
+`tests/catchUp.test.ts` covers the missed-rep calculation: partial and missed days, equal shares, daily, weekly and monthly limits, ineligible days, repeat previews without compounding, removal, replanning, backups and sync with older app versions. `tests/optimizer.spec.ts` covers the preview, apply, reload and remove flow on Today, and the Stats range control. `tests/navigation.ts` opens secondary screens through More.
+
 ## Verified build
 
-The production build and 21 Node tests passed on Windows. The Chromium suite passed 30 cases, with six skips where tests target a specific viewport or desktop-only release flow. It used a 393 x 873 Pixel 8-sized viewport, an 820 x 1180 tablet viewport and a desktop viewport. Backdated logging and edits, locked target moves, network-disconnected startup and a staged service worker upgrade under a project subpath were exercised. Chromium reported no installability errors. The redesigned JavaScript and CSS total about 97 kB compressed with gzip.
+The production build and 48 Node tests passed on Windows. The Chromium suite passed 47 cases, with four skips where tests target a specific viewport or desktop-only release flow. It used a 393 x 873 Pixel 8-sized viewport, an 820 x 1180 tablet viewport and a desktop viewport. Backdated logging and edits, locked target moves, network-disconnected startup and a staged service worker upgrade under a project subpath were exercised. Chromium reported no installability errors. The JavaScript and CSS total about 106 kB compressed with gzip.
 
 The release test stages a new shell and service worker locally. It verifies IndexedDB data survives activation and reloads offline. GitHub Pages deployment and installation from the Android Chrome menu have not been exercised.
 

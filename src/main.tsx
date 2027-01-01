@@ -72,6 +72,9 @@ function App() {
   const [offlineReady, setOfflineReady] = useState(false)
   const [showQuickLog, setShowQuickLog] = useState(false)
   const quickLog = useRef<HTMLDialogElement>(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const navigationRef = useRef<HTMLElement>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
   function openQuickLog() {
     setShowQuickLog(true)
     quickLog.current?.showModal()
@@ -93,7 +96,7 @@ function App() {
       setToday(next)
       if (isChallengeDate(next)) select(date => date === yesterday ? next : date)
     }
-    const route = () => { setPage(getPage()); focusPage() }
+    const route = () => { setPage(getPage()); setMoreOpen(false); focusPage() }
     const interval = window.setInterval(updateDay, 30_000)
     window.addEventListener('hashchange', route)
     window.addEventListener('focus', updateDay)
@@ -114,6 +117,23 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = data?.settings.theme ?? 'system'
   }, [data?.settings.theme])
+  useEffect(() => {
+    if (!moreOpen) return
+    const outside = (event: Event) => { if (!navigationRef.current?.contains(event.target as Node)) setMoreOpen(false) }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMoreOpen(false)
+      moreButton.current?.focus()
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [moreOpen])
   async function save(change: (previous: Data) => Data) {
     setError('')
     try {
@@ -132,12 +152,10 @@ function App() {
   const shortLabels: Partial<Record<Page, string>> = { calendar: 'History', planner: 'Plan', analytics: 'Stats' }
   const navLink = ([route, label]: [Page, string]) => <a key={route} href={'#' + route}
     aria-label={label} aria-current={page === route ? 'page' : undefined}><Icon name={route} /><span>{shortLabels[route] ?? label}</span></a>
-  function openTools() {
-    document.getElementById('other-tools')?.focus()
-  }
   function followRoute(event: MouseEvent<HTMLElement>) {
     const link = (event.target as Element).closest('a')
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    setMoreOpen(false)
     if (link.hash === location.hash) focusPage()
   }
   return <>
@@ -147,14 +165,13 @@ function App() {
         <span>PUSH <small>2027</small></span>
       </a><InstallControl />
     </div></header>
-    <nav className="app-navigation" aria-label="Main navigation" onClick={followRoute}>
+    <nav className="app-navigation" ref={navigationRef} aria-label="Main navigation" onClick={followRoute}>
       <div className="nav-primary">
         {navigation.filter(([route]) => primary.includes(route)).map(navLink)}
-        <button type="button" className="dock-add" aria-label="Open quick log" onClick={openQuickLog} disabled={!data}><Icon name="plus" /></button>
+        <button type="button" className="dock-add" aria-label="Open quick log" onClick={openQuickLog} disabled={!data}><Icon name="plus" /><span>Quick log</span></button>
       </div>
-      <button className="nav-more" data-current={!primary.includes(page)} aria-controls="other-tools" onClick={openTools}><Icon name="more" /><span>More</span></button>
-      <div className="nav-secondary" id="other-tools" tabIndex={-1}>
-        <span className="nav-section-label">Training tools</span>
+      <button type="button" className="nav-more" ref={moreButton} data-current={!primary.includes(page)} aria-expanded={moreOpen} aria-controls="other-tools" onClick={() => setMoreOpen(open => !open)}><Icon name="more" /><span>More</span></button>
+      <div className="nav-secondary" id="other-tools" hidden={!moreOpen}>
         {navigation.filter(([route]) => !primary.includes(route)).map(navLink)}
       </div>
     </nav>

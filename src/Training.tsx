@@ -3,6 +3,8 @@ import { dateKeys, isChallengeDate, todayKey, weekKey, weekday } from './dates.t
 import { applyCalendarChanges, makePlan } from './planner.ts'
 import { MILESTONES, MODELS, type Data, type Day, type Model, type PlanResult, type SetRecord } from './types.ts'
 import { Icon, ScreenHeading } from './Presentation.tsx'
+import { Optimizer } from './Optimizer.tsx'
+import { addedReps, replacePlan } from './catchUp.ts'
 import { ENERGY, ENERGY_LEVELS, setEnergy, workload, type Energy, type Workload } from './energy.ts'
 import './training.css'
 
@@ -24,7 +26,7 @@ const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const modelHelp: Record<Model, string> = {
   constant: 'Keep training days close to one steady daily target.',
-  linear: 'Build the daily target gradually across the year.',
+  linear: 'Start at your baseline and add the daily build increment each training day, holding level once the plan reaches your goal.',
   weekly: 'Shape volume in weekly waves around your available days.',
   nonlinear: 'Vary sessions while keeping the overall goal in view.',
   custom: 'Use the targets you enter on individual calendar dates.',
@@ -171,7 +173,6 @@ export function Today(props: TrainingProps) {
     const ok = await save(current => current.sets.some(item => item.id === record.id) ? current : { ...current, sets: [...current.sets, record] })
     actionLock.current = false; setBusy(false); setMessage(ok ? `${fmt(record.reps)} repetitions logged.` : 'Could not save that set. Try again.')
   }
-  const beforeChallenge = today < '2027-01-01'
   const canLog = isChallengeDate(day) && day <= today
   const annual = data.sets.reduce((sum, set) => sum + set.reps, 0)
   const goal = data.settings.goal
@@ -182,15 +183,18 @@ export function Today(props: TrainingProps) {
     <ScreenHeading title="Today" intro={dateLabel(day, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
       actions={day !== today && isChallengeDate(today) && <button onClick={() => select(today)}>Back to today</button>} />
     <div className="today-layout">
-      <section className="training-section today-annual">
-        <div className="annual-heading"><h2>Total</h2><span><Icon name="calendar" /> 2027</span></div>
-        <div className="annual-count"><strong>{fmt(annual)}</strong><span>{goal ? `of ${fmt(goal)} annual goal` : 'reps logged in 2027'}</span></div>
-        {goal > 0 && <><progress aria-label="Annual goal progress" max={100} value={Math.min(100, annualPercent)} />
-          <div className="annual-caption"><span>{annualPercent.toFixed(1)}% complete</span><span>{fmt(goal - annual)} to go</span></div></>}
-      </section>
-      <div className="session-metrics">
-        <section><Icon name="goal" /><div><h2>{adjusted ? day === today ? 'Suggested today' : 'Suggested' : day === today ? "Today's target" : 'Daily target'}</h2><strong>{target ? fmt(target) : load.energy === 'rest' || currentDay(data, day)?.kind === 'rest' ? 'Rest' : '-'}</strong>{adjusted && <small>Saved target {load.saved === null ? 'none' : fmt(load.saved)}</small>}</div></section>
-        <section><Icon name="reps" /><div><h2>{day === today ? 'Logged today' : 'Logged'}</h2><strong>{fmt(done)}</strong></div></section>
+      <div className="training-section today-hero">
+        <section className="today-annual">
+          <div className="annual-heading"><h2>Total reps</h2><span><Icon name="calendar" /> 2027</span></div>
+          <div className="annual-count"><strong>{fmt(annual)}</strong><span>{goal ? `of ${fmt(goal)} annual goal` : 'reps logged in 2027'}</span></div>
+          {goal > 0 && <><progress aria-label="Annual goal progress" max={100} value={Math.min(100, annualPercent)} />
+            <div className="annual-caption"><span>{annualPercent.toFixed(1)}% complete</span><span>{fmt(goal - annual)} to go</span></div></>}
+          <div className="session-metrics">
+            <section><Icon name="goal" /><div><h2>{adjusted ? day === today ? 'Suggested today' : 'Suggested' : day === today ? "Today's target" : 'Daily target'}</h2><strong>{target ? fmt(target) : load.energy === 'rest' || currentDay(data, day)?.kind === 'rest' ? 'Rest' : '-'}</strong>{adjusted && <small>Saved target {load.saved === null ? 'none' : fmt(load.saved)}</small>}</div></section>
+            <section><Icon name="reps" /><div><h2>{day === today ? 'Logged today' : 'Logged'}</h2><strong>{fmt(done)}</strong></div></section>
+          </div>
+        </section>
+        <Optimizer data={data} today={today} save={save} navigate={navigate} />
       </div>
       <section className="today-week">
         <div className="week-heading"><h2>This week</h2>{week.length > 0 && <span>{shortDate(week[0])} - {shortDate(week[week.length - 1])}</span>}</div>
@@ -207,9 +211,9 @@ export function Today(props: TrainingProps) {
           </button>
         })}</div>
         {canLog ? <button className="add-set-glass" type="button" onClick={openQuickLog}><Icon name="reps" />Add set</button> :
-          <button className="add-set-glass" type="button" onClick={() => navigate('planner')}><Icon name="planner" />{beforeChallenge ? 'Build your plan' : 'Open planner'}</button>}
+          <button className="add-set-glass" type="button" onClick={() => navigate('planner')}><Icon name="planner" />Open planner</button>}
       </section>
-      {canLog ? <Section title="Quick log" detail="Tap to add a set." className="today-quick">
+      {canLog && <Section title="Quick log" detail="Tap to add a set." className="today-quick">
         <div className="training-presets">
           {data.settings.presets.map((preset, index) => <button type="button" className="training-preset" key={`${preset}-${index}`} disabled={busy}
             onClick={() => void add(preset)}><strong>+{fmt(preset)}</strong><span>reps</span></button>)}
@@ -218,9 +222,6 @@ export function Today(props: TrainingProps) {
         </div>
         <button type="button" className="training-link-button" onClick={() => navigate('log')}>Open set logger <Icon name="arrow" /></button>
         {message && <Notice kind={message.startsWith('Could') ? 'error' : 'success'}>{message}</Notice>}
-      </Section> : <Section title={beforeChallenge ? 'Build your plan' : 'Plan this session'} className="today-quick"
-        detail={beforeChallenge ? 'Choose training days and preview daily targets within your own limits.' : 'Logging opens on the session date. Review or update the planned workload in the meantime.'}>
-        <button type="button" className="training-button training-button-primary" onClick={() => navigate('planner')}>Open planner <Icon name="arrow" /></button>
       </Section>}
       <Section title="Logged sets" detail={`${records.length} ${records.length === 1 ? 'set' : 'sets'} · ${fmt(done)} total`} className="today-records">
         <RecordList key={day} records={records} save={save} />
@@ -465,6 +466,7 @@ export function Planner(props: TrainingProps) {
   const savedByDate = useMemo(() => new Map(data.plan.map(day => [day.date, day])), [data.plan])
   const differences = plan.days.filter(day => savedByDate.get(day.date)?.target !== day.target || savedByDate.get(day.date)?.kind !== day.kind)
   const revision = data.revision
+  const upcomingExtra = data.plan.reduce((total, day) => day.date >= today ? total + addedReps(data, day) : total, 0)
   const update = (patch: Partial<Data['settings']>) => { setDraft(current => ({ ...current, ...patch })); setConfirmedRevision(-1) }
   const confirmPlan = async () => {
     if (plan.conflicts.length) return
@@ -472,7 +474,7 @@ export function Planner(props: TrainingProps) {
     setBusy(true)
     const ok = await save(current => {
       if (current.revision !== revision) throw new Error('Your data changed in another tab. Reopen and review the latest comparison before confirming.')
-      return { ...current, settings: structuredClone(draft), plan: plan.days }
+      return replacePlan(current, structuredClone(draft), plan.days, today)
     })
     setBusy(false)
     setMessage(ok ? 'Plan confirmed and saved.' : 'Your data changed while this preview was open. Review the latest comparison before confirming again.')
@@ -495,7 +497,7 @@ export function Planner(props: TrainingProps) {
     </Section>
     <a className="training-button training-button-primary plan-preview-link" href="#plan-preview" onClick={event => { event.preventDefault(); document.getElementById('plan-preview')?.focus() }}><Icon name="planner" />Preview changes</a>
     <div id="plan-preview" tabIndex={-1} />
-    <Section title="Proposed plan" detail={`${fmt(plan.remainingDays)} calendar days remain · ${differences.length} days differ from the saved plan`}><PlanSummary result={plan} />{monthMismatch && <Notice kind="info">One or more monthly totals cannot fit the current rest days or limits. Adjust targets or limits to reduce the difference.</Notice>}<div className="training-compare-wrap"><table className="training-compare"><caption>Saved and proposed targets for the next four weeks</caption><thead><tr><th scope="col">Date</th><th scope="col">Saved</th><th scope="col">Proposed</th><th scope="col">Logged</th><th scope="col">Rule</th></tr></thead><tbody>{customDays.slice(0, 28).map(day => { const old = savedByDate.get(day.date); const override = data.overrides[day.date]; return <tr key={day.date}><th scope="row">{dateLabel(day.date, { weekday: 'short', month: 'short', day: 'numeric' })}</th><td>{fmt(old?.target ?? 0)}</td><td>{fmt(day.target)}</td><td>{fmt(repsFor(data, day.date))}</td><td>{override?.locked ? 'Locked' : day.kind}</td></tr> })}</tbody></table></div><div className="training-confirm"><label className="training-confirm-check"><input type="checkbox" checked={confirmed} onChange={event => setConfirmedRevision(event.target.checked ? revision : -1)} /><span>I reviewed the comparison and want to replace the saved plan for unlocked dates.</span></label><button className="training-button training-button-primary" type="button" disabled={busy || !confirmed || plan.conflicts.length > 0 || draft.baseline <= 0 || draft.dailyLimit <= 0 || draft.weeklyLimit <= 0} onClick={() => void confirmPlan()}>{busy ? 'Saving…' : 'Confirm and apply plan'}</button></div></Section>
+    <Section title="Proposed plan" detail={`${fmt(plan.remainingDays)} calendar days remain · ${differences.length} days differ from the saved plan`}><PlanSummary result={plan} />{upcomingExtra > 0 && <Notice>The saved plan includes {fmt(upcomingExtra)} added reps for missed days. A new plan starts without them, and Today works out again what is still needed.</Notice>}{monthMismatch && <Notice kind="info">One or more monthly totals cannot fit the current rest days or limits. Adjust targets or limits to reduce the difference.</Notice>}<div className="training-compare-wrap"><table className="training-compare"><caption>Saved and proposed targets for the next four weeks</caption><thead><tr><th scope="col">Date</th><th scope="col">Saved</th><th scope="col">Proposed</th><th scope="col">Logged</th><th scope="col">Rule</th></tr></thead><tbody>{customDays.slice(0, 28).map(day => { const old = savedByDate.get(day.date); const override = data.overrides[day.date]; return <tr key={day.date}><th scope="row">{dateLabel(day.date, { weekday: 'short', month: 'short', day: 'numeric' })}</th><td>{fmt(old?.target ?? 0)}</td><td>{fmt(day.target)}</td><td>{fmt(repsFor(data, day.date))}</td><td>{override?.locked ? 'Locked' : day.kind}</td></tr> })}</tbody></table></div><div className="training-confirm"><label className="training-confirm-check"><input type="checkbox" checked={confirmed} onChange={event => setConfirmedRevision(event.target.checked ? revision : -1)} /><span>I reviewed the comparison and want to replace the saved plan for unlocked dates.</span></label><button className="training-button training-button-primary" type="button" disabled={busy || !confirmed || plan.conflicts.length > 0 || draft.baseline <= 0 || draft.dailyLimit <= 0 || draft.weeklyLimit <= 0} onClick={() => void confirmPlan()}>{busy ? 'Saving…' : 'Confirm and apply plan'}</button></div></Section>
     <Section title="Monthly overview" detail="Proposed volume by calendar month, including locked sessions."><div className="training-month-overview">{monthNames.map((name, index) => <div className="training-month-total" key={name}><span>{name.slice(0, 3)}</span><strong>{fmt(monthTotal(index))}</strong><small>{draft.monthly[index] ? `${fmt(draft.monthly[index])} goal` : 'distributed'}</small></div>)}</div></Section>
     {message && <Notice kind={message.includes('cannot') || message.includes('changed') || message.includes('Review') ? 'error' : 'success'}>{message}</Notice>}
     <p className="training-footnote">Preview based on revision {revision}. A newer revision must be reviewed before this plan can replace saved targets.</p>

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openTool } from './navigation.ts'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-09T22:00:00Z'))
@@ -8,16 +9,17 @@ test('mobile and desktop navigation, responsive layout and chart data', async ({
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   for (const route of ['Today', 'Log sets', 'Calendar', 'Annual goal', 'Planner', 'Analytics', 'Achievements', 'Settings', 'Backups']) {
-    const link = page.getByRole('navigation').getByRole('link', { name: route, exact: true })
-    await link.click()
-    await expect(link).toHaveAttribute('aria-current', 'page')
+    await openTool(page, route)
+    await expect(page.getByRole('navigation').getByRole('link', { name: route, exact: true, includeHidden: true })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   }
   await page.getByRole('link', { name: 'Analytics', exact: true }).click()
-  await expect(page.getByText('Annual cumulative progress')).toBeVisible()
+  await page.getByText('View progress data', { exact: true }).click()
+  await expect(page.getByRole('table', { name: 'Annual progress values' }).getByRole('row')).toHaveCount(366)
+  await page.getByText('Full-year charts', { exact: true }).click()
   await page.getByText('View chart data', { exact: true }).first().click()
-  await expect(page.getByRole('table').first()).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Period' }).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -60,7 +62,7 @@ test('manifest and Chromium installability diagnostics', async ({ page, context 
 })
 
 test('backup restore requires explicit confirmation', async ({ page }) => {
-  await page.getByRole('link', { name: 'Backups', exact: true }).click()
+  await openTool(page, 'Backups')
   const downloadEvent = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download JSON backup' }).click()
   const download = await downloadEvent
@@ -93,7 +95,7 @@ test('goal guardrails, preview and confirmation retain logged workout history', 
   await expect(page.getByText('5 reps', { exact: true })).toHaveCount(1)
 })
 test('backdated set editing preserves date and updates recorded totals', async ({ page }) => {
-  await page.getByRole('link', { name: 'Log sets', exact: true }).click()
+  await openTool(page, 'Log sets')
   await page.getByLabel('Training date', { exact: true }).fill('2027-01-05')
   await page.getByLabel('Repetitions', { exact: true }).fill('14')
   await page.getByLabel('Variation', { exact: true }).fill('Close grip')
@@ -107,6 +109,7 @@ test('backdated set editing preserves date and updates recorded totals', async (
   await page.getByRole('link', { name: 'Calendar', exact: true }).click()
   await expect(page.getByRole('button', { name: /January 5: .*18 logged/ })).toBeVisible()
   await page.getByRole('link', { name: 'Analytics', exact: true }).click()
+  await page.getByText('Totals, averages and records', { exact: true }).click()
   await expect(page.locator('.metric-list').getByText('Completed', { exact: true }).locator('..')).toContainText('18')
 })
 

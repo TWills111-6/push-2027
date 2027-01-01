@@ -1,4 +1,4 @@
-﻿export type Model = 'constant' | 'linear' | 'weekly' | 'nonlinear' | 'custom' | 'adaptive' | 'recovery' | 'monthly'
+export type Model = 'constant' | 'linear' | 'weekly' | 'nonlinear' | 'custom' | 'adaptive' | 'recovery' | 'monthly'
 export interface SetRecord { id: string; date: string; timestamp: string; reps: number; variation: string; notes: string }
 export interface Settings {
   goal: number; baseline: number; dailyLimit: number; weeklyLimit: number;
@@ -13,6 +13,8 @@ export interface Data {
   revision: number; settings: Settings; sets: SetRecord[]; overrides: Record<string, Override>;
   plan: Day[]; lastBackup: string | null;
   checkIns: Record<string, 'ready' | 'reduce' | 'rest'>
+  /** Reps of a saved target that were added to make up missed days (catchUp.ts). Absent when none. */
+  catchUp?: Record<string, number>
 }
 export interface PlanResult {
   days: Day[]; projected: number; shortfall: number; conflicts: string[];

@@ -18,6 +18,9 @@
   --glass-edge: #ffffffd9;
   --lift: 0 3px 12px #22254b12;
   --blue-fill: linear-gradient(165deg, #4358ff, #192adb);
+  --added: #b23a0c;
+  --chart-actual: #2f45ee;
+  --chart-plan: #c9cfee;
   --radius: 1.15rem;
 }
 @supports (color: light-dark(white, black)) {
@@ -38,6 +41,9 @@
     --success: light-dark(#126034, #a1f3bc);
     --success-bg: light-dark(#d9f5e2, #193b2c);
     --lift: 0 3px 12px light-dark(#22254b12, #0005);
+    --added: light-dark(#b23a0c, #ff9a6b);
+    --chart-actual: light-dark(#2f45ee, #6f83ff);
+    --chart-plan: light-dark(#c9cfee, #3b4468);
   }
 }
 @supports not (color: light-dark(white, black)) {
@@ -46,6 +52,7 @@
     --border:#30374d; --control-border:#65708d; --accent:#a6b4ff; --focus:#a6b4ff;
     --highlight:#252e53; --glass:#1a2034; --glass-tint:#20283bd9; --glass-edge:#b8c9ff45;
     --success:#a1f3bc; --success-bg:#193b2c; --lift:0 3px 12px #0005;
+    --added:#ff9a6b; --chart-actual:#6f83ff; --chart-plan:#3b4468;
   }
 }
 #root { isolation: isolate }
@@ -61,26 +68,25 @@ main { position: relative }
 .training-button-primary, .training-button-primary:visited { background: var(--blue-fill); color: white; border-color: transparent }
 .training-button-primary:hover:not(:disabled) { background: #172bd8; color: white; border-color: transparent }
 .today-layout { grid-template-columns: minmax(0, 1fr); gap: .8rem }
-.today-layout .today-annual { padding: 1rem }
 .annual-heading, .annual-caption, .week-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem }
 .annual-heading h2, .week-heading h2 { margin: 0; font-size: 1.15rem }
 .annual-heading > span { display: inline-flex; align-items: center; gap: .27rem; background: var(--inset); border-radius: 999px; padding: .25rem .55rem; font-size: .78rem }
 .annual-heading svg { width: 1rem; height: 1rem }
 .annual-count { display: grid; gap: .24rem; margin: .18rem 0 .6rem }
-.annual-count strong { font-size: clamp(3.45rem, 10vw, 5rem); line-height: 1.02; letter-spacing: -.055em; overflow-wrap: anywhere }
+.annual-count strong { font-size: 4.75rem; font-weight: 850; line-height: 1; letter-spacing: -.04em; overflow-wrap: anywhere }
 .annual-count span, .annual-caption { color: var(--muted) }
 .annual-caption { margin-top: .35rem; flex-wrap: wrap; font-size: .79rem }
-.today-annual progress { display: block; width: 100%; height: .72rem }
+:is(.today-annual, .stats-milestones, .milestone) progress { display: block; width: 100%; height: .72rem }
 progress { accent-color: var(--action) }
-.today-annual progress { appearance: none; border: 0; border-radius: 999px; background: var(--inset) }
-.today-annual progress::-webkit-progress-bar { border-radius: 999px; background: var(--inset) }
-.today-annual progress::-webkit-progress-value { border-radius: 999px; background: var(--blue-fill) }
-.today-annual progress::-moz-progress-bar { border-radius: 999px; background: var(--blue-fill) }
+:is(.today-annual, .stats-milestones, .milestone) progress { appearance: none; border: 0; border-radius: 999px; background: var(--inset) }
+:is(.today-annual, .stats-milestones, .milestone) progress::-webkit-progress-bar { border-radius: 999px; background: var(--inset) }
+:is(.today-annual, .stats-milestones, .milestone) progress::-webkit-progress-value { border-radius: 999px; background: var(--blue-fill) }
+:is(.today-annual, .stats-milestones, .milestone) progress::-moz-progress-bar { border-radius: 999px; background: var(--blue-fill) }
 .session-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem }
-.session-metrics section { background: var(--surface); border: 1px solid var(--border); border-radius: .95rem; box-shadow: var(--lift); display: flex; align-items: center; gap: .48rem; padding: .7rem }
+.session-metrics section { display: flex; align-items: center; gap: .55rem }
 .session-metrics svg { color: var(--accent); flex: none; width: 1.25rem }
 .session-metrics h2 { margin: 0; color: var(--muted); font-size: .78rem; font-weight: 550; text-wrap: initial }
-.session-metrics strong { font-size: 1.35rem; line-height: 1.18; overflow-wrap: anywhere }
+.session-metrics strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.18; overflow-wrap: anywhere }
 .today-week { margin-block: .3rem; min-width: 0 }
 .week-heading > span { color: var(--muted); font-size: .8rem }
 .today-week .training-day-picker { margin: .65rem 0 .8rem }
@@ -119,7 +125,7 @@ progress { accent-color: var(--action) }
 .plan-milestones button[aria-pressed=true] { background: var(--blue-fill); color: white }
 .plan-preview-link { width: 100%; justify-content: center; margin-bottom: 1rem; text-decoration: none }
 .stats-hero { margin-bottom: 1rem }
-.stats-hero strong { font-size: clamp(3rem, 9vw, 4.8rem); letter-spacing: -.055em; line-height: 1; display: block; overflow-wrap: anywhere }
+.stats-hero strong { font-size: 4.25rem; font-weight: 850; letter-spacing: -.04em; line-height: 1; display: block; overflow-wrap: anywhere }
 .stats-hero p { color: var(--muted); margin-bottom: 0 }
 .stats-first { margin-bottom: 1rem }
 .nav-primary .dock-add { display: grid; place-items: center; border-radius: 50%; color: white; background: var(--blue-fill); border: 1px solid #91a3ff; padding: 0; aspect-ratio: 1; align-self: center; justify-self: center; min-height: 0; width: 2.9rem; box-shadow: 0 4px 10px #233beb45 }
@@ -149,15 +155,15 @@ progress { accent-color: var(--action) }
 }
 @media (min-width: 700px) {
   .today-layout { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .today-layout .today-annual, .session-metrics, .today-week { grid-column: 1 / -1 }
-  .today-week { max-width: 48rem }
+  .today-hero, .today-week { grid-column: 1 / -1 }
   .plan-preview-link { width: auto }
 }
 @media (max-width: 1023px) {
   .nav-primary { grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--glass-tint) }
   .nav-primary .dock-add { grid-column: 3; grid-row: 1 }
   .app-navigation > .nav-more { position: absolute; z-index: 3; top: .55rem; right: 1rem; min-height: 2.75rem; min-width: 2.75rem; background: var(--glass); box-shadow: var(--lift); border: 1px solid var(--border); border-radius: 999px }
-  .app-navigation > .nav-more span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .app-navigation > .nav-more span, .dock-add span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .nav-secondary { position: absolute; z-index: 4; top: 3.7rem; right: 1rem; width: min(calc(100vw - 2rem), 15rem); padding: .45rem; border: 1px solid var(--glass-edge); border-radius: 1.4rem; background: var(--glass); box-shadow: 0 18px 50px #0b0f2a47, inset 0 1px var(--glass-edge) }
   .app-navigation > .nav-more svg { width: 1rem; height: 1rem }
   .quick-log-sheet { margin: auto 0 0; width: 100%; max-width: none; border-radius: 1.65rem 1.65rem 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)) }
   .interface-ribbon { top: -4rem; height: 7rem; opacity: .8 }
@@ -184,9 +190,111 @@ progress { accent-color: var(--action) }
 .stats-milestones li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding: .45rem 0; font-size: .86rem }
 .stats-milestones li span:first-child { display: inline-flex; gap: .4rem; align-items: center }
 .stats-milestones svg { height: 1rem; width: 1rem; color: var(--accent) }
-@media (max-width: 699px) {
-  :root[data-theme=dark] .today-layout .today-annual { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 0 }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme=light]) .today-layout .today-annual { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 0 }
-  }
+
+/* Today: one surface with the yearly total and the optimizer. Data stays on a solid surface;
+   glass is kept for the dock, rail, menu, sheet and floating controls. */
+.today-layout > .today-hero { display: grid; gap: 1.35rem; padding: 1.15rem }
+.today-hero > * { min-width: 0 }
+.today-hero .session-metrics { margin-top: 1.1rem }
+.optimizer { padding-top: 1.15rem; border-top: 1px solid var(--border) }
+.optimizer h2 { margin: 0 0 .45rem; font-size: 1.15rem }
+.optimizer h3 { margin: 1.1rem 0 .4rem; font-size: 1rem }
+.optimizer-status { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: 1.5rem; font-weight: 800; line-height: 1.15; letter-spacing: -.025em; text-wrap: balance }
+.optimizer-status svg, .optimizer-saved svg { flex: none; color: var(--success) }
+.optimizer-detail { margin: .35rem 0 0; max-width: 60ch; color: var(--muted); font-size: .92rem }
+.optimizer-detail strong { color: var(--ink) }
+.optimizer > .training-button { margin-top: .9rem; border-radius: 999px }
+.optimizer-table { margin-top: .7rem; font-size: .88rem; font-variant-numeric: tabular-nums }
+.optimizer-table :is(th, td) { padding: .42rem .2rem; text-align: end; white-space: nowrap }
+.optimizer-table th:first-child { text-align: start; padding-inline-start: 0 }
+.optimizer-table :is(th, td):last-child { padding-inline-end: 0 }
+.optimizer-table thead th { color: var(--muted); font-size: .78rem; font-weight: 550 }
+.optimizer-table tbody tr:last-child > * { border-bottom: 0 }
+.optimizer-table .is-added { color: var(--added); font-weight: 750 }
+.optimizer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: .75rem }
+.optimizer-actions .training-button { min-width: 9rem; border-radius: 999px }
+.optimizer-saved { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: var(--success); font-weight: 700 }
+.optimizer-breakdown { margin-top: .35rem }
+.optimizer-breakdown p { max-width: 65ch; margin: .5rem 0 0; color: var(--muted); font-size: .86rem }
+.optimizer-breakdown .chart-table { max-height: 18rem }
+.optimizer-breakdown thead th, .chart-table thead th { position: sticky; top: 0; background: var(--surface) }
+.today-week { background: none }
+.training-date-chip strong { font-weight: 750 }
+
+@media (min-width: 700px) { .add-set-glass { max-width: 22rem } }
+.interface-ribbon { mask-image: linear-gradient(#000 72%, transparent) }
+
+/* Stats */
+.stats-hero h2 { margin-bottom: .3rem }
+.stats-key { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: .8rem 0 0 }
+.stats-key dt { color: var(--muted); font-size: .82rem }
+.stats-key dd { margin: 0; font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums }
+.chart-panel h2 { margin-bottom: .25rem }
+.panel > .chart-summary { margin: 0 0 .7rem; font-size: .9rem }
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .15rem; margin-bottom: .7rem; padding: .2rem; border-radius: .9rem; background: var(--inset) }
+.segmented button { padding-inline: .3rem; border-color: transparent; background: transparent; font-size: .86rem }
+.segmented button[aria-pressed=true] { background: var(--blue-fill); color: #fff }
+.stats-chart { display: block; width: 100%; height: auto; overflow: visible }
+.stats-chart :is(.chart-tick, .chart-value) { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums }
+.stats-chart .chart-value { fill: var(--ink); font-weight: 700 }
+.stats-chart .comparison-bar { fill: var(--chart-plan); opacity: 1 }
+.stats-chart .actual-bar { fill: var(--chart-actual) }
+.chart-actual { fill: none; stroke: var(--chart-actual); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round }
+.chart-projected { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 5 }
+.chart-goal { fill: none; stroke: var(--added); stroke-width: 1.5 }
+.chart-now { fill: var(--chart-actual); stroke: var(--surface); stroke-width: 2 }
+.chart-legend .is-goal::before { border-color: var(--added) }
+.chart-panel .chart-legend .is-bar::before { background: var(--chart-plan); opacity: 1 }
+.chart-panel .chart-legend .is-bar.actual::before { background: var(--chart-actual) }
+.stats-milestones h2 { margin-bottom: .6rem }
+.stats-milestones p { margin: .4rem 0 .3rem; font-size: .9rem }
+.panel.stats-fold { padding-block: .35rem; margin-bottom: .7rem }
+.stats-fold > summary { display: flex; align-items: center; gap: .6rem; min-height: 48px; color: var(--ink); font-weight: 700; list-style: none }
+.stats-fold > summary::-webkit-details-marker { display: none }
+.stats-fold > summary svg { flex: none; width: 1.2rem; color: var(--accent) }
+.stats-fold > summary::after { content: ''; width: .43rem; height: .43rem; margin-inline: auto .3rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) }
+.stats-fold[open] > summary::after { transform: rotate(225deg) }
+.stats-fold > :not(summary) { margin-block: .5rem 1rem }
+.stats-fold .chart-panel { padding: 0; border: 0; box-shadow: none; background: none }
+.stats-fold .energy-mark, .stats-fold .chart-scale { font-size: 13px }
+
+/* Nearby glass controls share one surface, so glass never sits on glass. */
+.nav-more[data-current=true], .nav-more[aria-expanded=true], .app-navigation a[aria-current=page] { color: var(--accent); background: var(--highlight) }
+@supports (backdrop-filter: blur(1px)) {
+  .nav-secondary, .nav-more { backdrop-filter: blur(20px) saturate(140%) }
+  @media (max-width: 1023px) { .nav-primary { background: color-mix(in srgb, var(--glass) 93%, transparent); backdrop-filter: blur(24px) saturate(140%) } }
+  @media (max-width: 1023px) { .app-navigation > .nav-more, .nav-secondary { background: var(--glass-tint) } }
+}
+@media (min-width: 900px) {
+  .today-layout > .today-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2.25rem; padding: 1.6rem }
+  .annual-count strong { font-size: 6rem }
+  .optimizer { padding: 0 0 0 2.25rem; border-top: 0; border-left: 1px solid var(--border) }
+}
+@media (min-width: 1024px) {
+  #root { grid-template-columns: 14.5rem minmax(0, 1fr) }
+  .header-inner { padding-left: 1.9rem }
+  .app-navigation { position: sticky; top: 1rem; align-self: start; grid-row: 2; width: auto; margin: .6rem 0 1rem 1rem; padding: .5rem; border: 1px solid var(--glass-edge); border-radius: 1.6rem; background: var(--glass); box-shadow: 0 9px 30px #171b4b24, inset 0 1px var(--glass-edge) }
+  .nav-primary { box-shadow: none; gap: .15rem }
+  .nav-more { margin-top: .15rem }
+  .nav-more, .nav-secondary { backdrop-filter: none }
+  .nav-secondary { margin-top: .3rem; padding-top: .3rem; border-top: 1px solid var(--border) }
+  .nav-primary .dock-add { order: 1; display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 46px; margin-block: .45rem .2rem; aspect-ratio: auto; border-radius: 999px; font-size: .92rem }
+  .interface-ribbon { top: 0 }
+  /* The artwork continues behind the rail so its glass has something to pick up. */
+  #root::before { content: ''; position: fixed; pointer-events: none; z-index: -1; left: -3rem; bottom: -1rem; width: 24rem; height: 11rem; transform: scaleX(-1); background: url('./orange-ribbon.webp') right bottom / 100% 100% no-repeat; opacity: .6 }
+  @supports (backdrop-filter: blur(1px)) { .app-navigation { background: var(--glass-tint); backdrop-filter: blur(20px) saturate(140%) } }
+}
+@media (max-width: 380px) {
+  .annual-count strong, .stats-hero strong { font-size: 3.6rem }
+  .optimizer-table { font-size: .82rem }
+}
+@media (prefers-reduced-transparency: reduce) { .app-navigation, .app-navigation > .nav-more, .nav-secondary { background: var(--glass); backdrop-filter: none } }
+@media (prefers-contrast: more) { .app-navigation, .nav-primary, .nav-secondary, .app-navigation > .nav-more, .quick-log-sheet { background: var(--surface); border-color: var(--control-border); backdrop-filter: none } }
+@media (forced-colors: active) {
+  #root::before { display: none }
+  .chart-actual, .chart-goal { stroke: CanvasText }
+  .chart-projected { stroke: GrayText }
+  .stats-chart .actual-bar { fill: Highlight }
+  .stats-chart .comparison-bar { fill: GrayText }
+  .stats-chart :is(.chart-tick, .chart-value) { fill: CanvasText }
 }

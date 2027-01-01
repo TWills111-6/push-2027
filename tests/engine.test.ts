@@ -178,3 +178,13 @@ test('calendar changes are isolated and reject a weekly overload', async () => {
   assert.equal(patched.plan[1].target, 8)
   assert.equal(patched.overrides['2027-01-05'].locked, true)
 })
+
+test('a linear build starts at the baseline, adds the increment and levels off at the goal', () => {
+  const data = emptyData()
+  Object.assign(data.settings, { goal: 100_000, baseline: 150, increment: 2, model: 'linear', dailyLimit: 1000, weeklyLimit: 5000 })
+  const plan = makePlan(data, '2027-01-01')
+  const targets = plan.days.filter(day => day.target > 0).map(day => day.target)
+  assert.deepEqual(targets.slice(0, 4), [150, 152, 154, 156])
+  assert.equal(plan.projected, 100_000)
+  assert.ok(targets.every((target, index) => index === 0 || (target - targets[index - 1] <= 2 && target - targets[index - 1] >= -1)))
+})

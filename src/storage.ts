@@ -1,3 +1,4 @@
+import { withCatchUp } from './catchUp.ts'
 import { isChallengeDate } from './dates.ts'
 import { emptyData, MODELS } from './types.ts'
 import type { Data, Day, Model, SetRecord, Settings } from './types.ts'
@@ -119,7 +120,16 @@ export function validateData(value: unknown): Data {
     if (!['ready', 'reduce', 'rest'].includes(String(state))) fail(`checkIns.${date} is invalid`)
     checkIns[date] = state as Data['checkIns'][string]
   }
-  return { revision, settings, sets: [...byId.values()], overrides, plan, lastBackup: value.lastBackup as string | null, checkIns }
+  const data: Data = { revision, settings, sets: [...byId.values()], overrides, plan, lastBackup: value.lastBackup as string | null, checkIns }
+  if (value.catchUp === undefined) return data
+  if (!isObject(value.catchUp)) fail('catchUp must be an object')
+  const targets = new Map(plan.map(day => [day.date, day.target]))
+  const catchUp: Record<string, number> = {}
+  for (const [date, reps] of Object.entries(value.catchUp)) {
+    validDate(date, `catchUp key ${date}`)
+    catchUp[date] = Math.min(integer(reps, `catchUp.${date}`), targets.get(date) ?? 0)
+  }
+  return withCatchUp(data, catchUp)
 }
 
 function openDatabase(): Promise<IDBDatabase> {

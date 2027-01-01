@@ -33,9 +33,13 @@ export function mergeSync(base: Data | null, local: Data, remote: Data, choice?:
   }
   const sets = (data: Data) => Object.fromEntries(data.sets.map(set => [set.id, set]))
   // A generated plan, its limits and calendar overrides are one coherent unit.
+  // App versions from before added reps were recorded drop that record when they sync. If the
+  // targets are unchanged the record still describes them, so restore it from a copy that has it.
+  const addedReps = (data: Data) => data.catchUp ??
+    [local, remote, previous].find(copy => copy.catchUp && same(copy.plan, data.plan))?.catchUp
   const plan = (data: Data) => {
     const { theme, presets, backupDays, ...settings } = data.settings
-    return { settings, plan: data.plan, overrides: data.overrides }
+    return { settings, plan: data.plan, overrides: data.overrides, catchUp: addedReps(data) }
   }
   const schedule = merge('plan and training settings', plan(previous), plan(local), plan(remote))
   const presets = merge('quick-add presets', previous.settings.presets, local.settings.presets, remote.settings.presets)

@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { weekKey } from './dates.ts'
 import { summarize } from './analytics.ts'
 import { exportCsv, exportJson, parseBackup } from './backup.ts'
 import { requestPersistence } from './storage.ts'
@@ -7,6 +6,7 @@ import { MILESTONES, type Data, type Settings } from './types.ts'
 import type { ScreenProps } from './main.tsx'
 import { Icon, ScreenHeading } from './Presentation.tsx'
 import { EnergyHistory } from './EnergyHistory.tsx'
+import { ProgressChart, VolumeChart } from './StatsCharts.tsx'
 
 const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
 type Point = { label: string; actual: number; comparison?: number }
@@ -62,49 +62,46 @@ function recordTotal(value: unknown): ReactNode {
 export function Analytics({ data, today }: ScreenProps) {
   const stats = useMemo(() => summarize(data, today), [data, today])
   const daily = stats.daily.map(day => ({ ...day, label: day.date }))
-  const currentWeek = weekKey(today < '2027-01-01' ? '2027-01-01' : today > '2027-12-31' ? '2027-12-31' : today)
-  const latestWeeks = stats.weekly.filter(row => row.label <= currentWeek).slice(-8)
-  const periods = (rows: { label: string; actual: number; target: number }[]) =>
-    rows.map(row => ({ ...row, comparison: row.target }))
+  const next = MILESTONES.find(([, goal]) => stats.annual < goal)
   return <div className="report-page">
-    <ScreenHeading title="Analytics" intro="Review your recorded volume and how it tracks against the plan. Projections assume you complete future sessions." />
-    <section className="stats-hero"><h2>Total reps</h2><strong>{format.format(stats.annual)}</strong><p>All time (2027)</p></section>
+    <ScreenHeading title="Stats" />
+    <section className="stats-hero"><h2>Total reps</h2><strong>{format.format(stats.annual)}</strong>
+      <dl className="stats-key"><div><dt>Of goal</dt><dd>{format.format(stats.progress)}%</dd></div>
+        <div><dt>Daily average</dt><dd>{format.format(Math.round(stats.dailyAverage))}</dd></div>
+        <div><dt>Streak</dt><dd>{stats.currentStreak} {stats.currentStreak === 1 ? 'day' : 'days'}</dd></div></dl>
+    </section>
     <div className="report-grid stats-first">
-      <Chart title="Actual versus projected progress" points={daily.map(day => ({label: day.date, actual: day.cumulative, comparison: day.projected}))} actualLabel="Actual" comparisonLabel="Projected" />
-      <Chart bars title="Weekly volume" points={periods(latestWeeks)} actualLabel="Completed" comparisonLabel="Planned" />
+      <ProgressChart stats={stats} goal={data.settings.goal} today={today} />
+      <VolumeChart stats={stats} today={today} />
     </div>
-    <EnergyHistory stats={stats} today={today} />
-    <section className="panel stats-milestones"><h2>Milestones</h2>
-      <ul>{MILESTONES.map(([name, goal]) => <li key={goal}><span><Icon name={stats.annual >= goal ? 'ready' : 'goal'} /> {name}</span>
-        <span>{stats.annual >= goal ? 'Reached' : `${format.format(goal - stats.annual)} reps to go`}</span></li>)}</ul>
+    <section className="panel stats-milestones"><h2>{next ? `Next milestone: ${next[0]}` : 'Every milestone reached'}</h2>
+      {next && <><progress aria-label={`${next[0]} milestone progress`} max={next[1]} value={stats.annual} />
+        <p>{format.format(next[1] - stats.annual)} reps to {format.format(next[1])}</p></>}
       <a href="#achievements">All achievements</a>
     </section>
-    <div className="report-grid">
-      <section className="panel"><h2>Annual progress</h2><MetricList values={[
+    <details className="panel stats-fold"><summary><Icon name="ready" /><span>Energy and workload</span></summary><EnergyHistory stats={stats} today={today} /></details>
+    <details className="panel stats-fold"><summary><Icon name="achievements" /><span>Totals, averages and records</span></summary><div className="report-grid">
+      <section><h3>Annual progress</h3><MetricList values={[
         ['Completed', format.format(stats.annual)], ['Goal completed', format.format(stats.progress) + '%'],
         ['Remaining', format.format(stats.remaining)], ['Projected at year end', format.format(stats.projected)],
         ['Estimated goal date', stats.estimatedDate ?? 'Beyond current projection']
       ]} /></section>
-      <section className="panel"><h2>Training totals</h2><MetricList values={[
+      <section><h3>Training totals</h3><MetricList values={[
         ['Daily average', format.format(stats.dailyAverage)], ['Weekly average', format.format(stats.weeklyAverage)],
         ['Monthly average', format.format(stats.monthlyAverage)], ['Training days', stats.trainingDays],
         ['Scheduled rest days', stats.restDays], ['Current training streak', stats.currentStreak],
         ['Longest training streak', stats.longestStreak]
       ]} /></section>
-      <section className="panel"><h2>Personal records</h2><MetricList values={[
+      <section><h3>Personal records</h3><MetricList values={[
         ['Highest day', recordTotal(stats.highestDay)], ['Highest set', recordTotal(stats.highestSet)],
         ['Highest week', recordTotal(stats.weeklyRecord)], ['Highest month', recordTotal(stats.monthlyRecord)]
       ]} /></section>
-    </div>
-    <h2 className="report-section-title">Volume charts</h2>
-    <div className="report-grid">
-      <Chart title="Annual cumulative progress" points={daily.map(day => ({label: day.date, actual: day.cumulative}))} actualLabel="Cumulative actual" />
-
-      <Chart bars title="Full-year weekly volume" points={periods(stats.weekly)} actualLabel="Completed" comparisonLabel="Planned" />
-      <Chart bars title="Monthly totals" points={periods(stats.monthly)} actualLabel="Completed" comparisonLabel="Planned" />
+    </div></details>
+    <details className="panel stats-fold"><summary><Icon name="analytics" /><span>Full-year charts</span></summary><div className="report-grid">
+      <Chart bars title="Full-year weekly volume" points={stats.weekly.map(row => ({ ...row, comparison: row.target }))} actualLabel="Completed" comparisonLabel="Planned" />
       <Chart title="Daily repetitions" points={daily} actualLabel="Completed" />
-      <Chart title="Planned training volume" points={daily.map(day => ({label: day.date, actual: day.target}))} actualLabel="Daily target" />
-    </div>
+      <Chart title="Planned training volume" points={stats.daily.map(day => ({ label: day.date, actual: day.target }))} actualLabel="Daily target" />
+    </div></details>
   </div>
 }
 export function Achievements({ data, today }: ScreenProps) {

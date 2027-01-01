@@ -28,8 +28,8 @@ export function EnergyHistory({ stats, today }: { stats: AnalyticsSummary; today
   const shown = (value: number | null) => value === null ? '—' : format.format(value)
   const hasData = rows.some(row => row.actual > 0 || (row.saved ?? 0) > 0 || row.mark || row.counts.some(count => count > 0))
   const reduced = rows.some(row => row.note)
-  return <section className="panel chart-panel energy-history" aria-labelledby="energy-history-title">
-    <h2 id="energy-history-title">Energy and workload</h2>
+  return <section className="energy-history" aria-labelledby="energy-history-title">
+    <h2 className="sr-only" id="energy-history-title">Energy and workload</h2>
     <div className="report-actions energy-range" role="group" aria-label="Energy history range">
       <button type="button" aria-pressed={!weekly} onClick={() => setWeekly(false)}>Last 28 days</button>
       <button type="button" aria-pressed={weekly} onClick={() => setWeekly(true)}>By week</button>

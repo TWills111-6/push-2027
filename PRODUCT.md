@@ -16,7 +16,7 @@ Record individual sets quickly, follow a sustainable plan within self-defined li
 
 ## Operating context
 
-The challenge uses the user's local dates from 1 January through 31 December 2027. A person may log between sets, backfill a previous workout, pause training, review achievements or adjust future targets. Recovery and missed days should be represented without pressure to catch up or maintain a streak.
+The challenge uses the user's local dates from 1 January through 31 December 2027. A person may log between sets, backfill a previous workout, pause training, review achievements or adjust future targets. Recovery and missed days should be represented without pressure to maintain a streak. The optimizer shows what making up missed reps would involve, and the user decides whether to add them.
 
 ## Capabilities and constraints
 

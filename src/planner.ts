@@ -1,5 +1,6 @@
 import type { Data, Day, PlanResult } from './types.ts'
 import { dateKeys, isChallengeDate, weekday, weekKey } from './dates.ts'
+import { shareEqually, withCatchUp } from './catchUp.ts'
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 interface Candidate { day: Day; capacity: number }
@@ -138,7 +139,9 @@ export function makePlan(data: Data, asOf: string): PlanResult {
     }
   }
   const budget = Math.max(0, settings.goal - completed - fixed)
-  const assigned = allocate(candidates.map(item => item.capacity), budget)
+  // A linear build keeps its starting baseline and daily steps, then holds level once the goal is in
+  // reach. Taking an equal cut from every day instead would start below the baseline.
+  const assigned = (settings.model === 'linear' ? shareEqually : allocate)(candidates.map(item => item.capacity), budget)
   candidates.forEach(({ day }, index) => { day.target += assigned[index] })
   const projected = completed + fixed + sum(assigned)
   return {
@@ -168,5 +171,9 @@ export function applyCalendarChanges(data: Data, edits: Data['overrides'], asOf:
       Math.max(actual.get(date) ?? 0, date >= asOf ? planned.get(date)?.target ?? 0 : 0)))
     if (volume > data.settings.weeklyLimit) throw new Error(`${week} would exceed the weekly limit. Reduce a target in that week first.`)
   }
-  return { ...data, overrides, plan: [...planned.values()].sort((a, b) => a.date.localeCompare(b.date)) }
+  // A locked target keeps its record of added reps. A target the user typed or moved is theirs as entered.
+  const saved = new Map(data.plan.map(day => [day.date, day.target]))
+  const added = { ...data.catchUp }
+  for (const date of editedDates) if (planned.get(date)?.target !== saved.get(date)) delete added[date]
+  return withCatchUp({ ...data, overrides, plan: [...planned.values()].sort((a, b) => a.date.localeCompare(b.date)) }, added)
 }
