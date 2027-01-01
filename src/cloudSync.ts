@@ -30,7 +30,7 @@ export async function syncAccount(account: string, choice?: ConflictChoice) {
       if (!row && checkpoint?.base) throw new Error('Your cloud copy is missing. Local data is still available in Backups.')
       const remote = row ? syncPayload(validateData(row.document)) : null
       const merged = remote ? mergeSync(checkpoint?.base ?? null, local, remote, choice) : { data: local, conflicts: [] }
-      if (merged.conflicts.length && !choice) return { conflicts: merged.conflicts }
+      if (merged.conflicts.length && !choice) return { conflicts: merged.conflicts, pending: false }
       if (!remote || !same(remote, merged.data)) {
         const write = row ? await table().update({ version: row.version + 1, document: merged.data })
           .eq('owner', account).eq('version', row.version).select('version').maybeSingle()
@@ -47,7 +47,8 @@ export async function syncAccount(account: string, choice?: ConflictChoice) {
         return { ...rebased, revision: current.revision, lastBackup: current.lastBackup,
           settings: { ...rebased.settings, theme: current.settings.theme } }
       })
-      return { conflicts: [] }
+      // A set saved while this ran is not in the cloud copy yet.
+      return { conflicts: [], pending: !same(syncPayload(await readData()), merged.data) }
     }
     throw new Error('Another device is syncing. Try again shortly.')
   })

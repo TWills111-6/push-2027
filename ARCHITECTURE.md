@@ -13,10 +13,13 @@ PUSH 2027 is a static React and TypeScript application built by Vite. In product
 | `src/storage.ts` and `src/backup.ts` | Transactions, migrations, backup validation and serialization |
 | `src/main.tsx` | Route, active date, IndexedDB state, notifications and install prompt |
 | `src/Presentation.tsx` | Shared icons and screen headings |
-| `src/Training.tsx` | Today, logger, calendar, goals, planner and preview |
+| `src/Today.tsx` | Today and the log sheet, in the first download |
+| `src/History.tsx`, `src/Plan.tsx`, `src/Stats.tsx`, `src/Settings.tsx` | One screen each, loaded after Today is showing |
+| `src/shared.tsx` | Form fields, set list, energy picker and segmented control used by several screens |
+| `src/Motion.tsx` | Rolling numbers, progress ring and confetti |
+| `src/useCloudSync.ts` | Loads the sync client on demand and reports its status |
 | `src/StatsCharts.tsx` | Annual progress and training volume charts |
-| `src/Reports.tsx` | Analytics, achievements, settings and backups |
-| `src/styles.css` and `src/training.css` | Theme tokens, shell, forms and responsive view styling |
+| `src/app.css` | Theme tokens and all styles |
 | `scripts/sw.mjs` | Build-time shell precache generation |
 
 The document groups settings, sets, plan snapshots, manual overrides and recovery check-ins under a revision. Updates take a synchronous transformation inside an IndexedDB read/write transaction. The UI renders committed data and uses form-local state until confirmation. Other tabs reload the document on change notification. Settings and plan transforms should spread the current document to retain existing records.

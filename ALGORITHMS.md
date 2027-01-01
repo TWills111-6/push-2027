@@ -20,7 +20,7 @@ The allocation uses an integer convex objective to retain targets close to each 
 
 **No compounding.** `Data.catchUp` maps a date to the added reps inside its saved target, so `target - added` is always the original plan. Each preview and each past day's expected reps use that original. Applying replaces the earlier shares. Locking a day keeps its record. Typing, moving or replanning a target clears it. The field is optional and absent when empty, so older documents, backups and cloud copies remain valid. Older app versions drop the field when they save. If the targets are unchanged, sync restores it from the copy that still has it. If an older version also edited the plan, the record is lost and the remaining targets count as original, so update every device.
 
-Confirming a new plan in Planner starts again from the baseline on the current date, without added reps.
+Confirming a new plan starts from the daily start on the current date, without added reps. When a linear build is under way, Plan fills the daily start with the next training day's own target, leaving out added reps and edited days, so a change mid-year carries on from the current level. The person can type a different start.
 
 ## Energy levels
 

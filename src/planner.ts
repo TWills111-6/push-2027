@@ -1,6 +1,6 @@
-import type { Data, Day, PlanResult } from './types.ts'
+import type { Data, Day, PlanResult, Settings } from './types.ts'
 import { dateKeys, isChallengeDate, weekday, weekKey } from './dates.ts'
-import { shareEqually, withCatchUp } from './catchUp.ts'
+import { addedReps, shareEqually, withCatchUp } from './catchUp.ts'
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 interface Candidate { day: Day; capacity: number }
@@ -48,7 +48,7 @@ export function makePlan(data: Data, asOf: string): PlanResult {
   for (const date of keys) charge(date, actual.get(date) ?? 0)
   const ready = settings.baseline > 0 && settings.dailyLimit > 0 && settings.weeklyLimit > 0
   const conflicts: string[] = []
-  if (!ready && start <= keys[364]) conflicts.push('Set a positive baseline and daily and weekly limits to generate a plan.')
+  if (!ready && start <= keys[364]) conflicts.push('Set a daily start and daily and weekly limits to generate a plan.')
   const weeks = new Map<string, Candidate[]>()
   const days: Day[] = []
   let fixed = 0
@@ -149,6 +149,15 @@ export function makePlan(data: Data, asOf: string): PlanResult {
     remainingDays: keys.filter(date => date >= start).length,
     remainingTrainingDays: days.filter(day => day.date >= start && day.target > 0).length
   }
+}
+
+/** Settings to start a replacement plan from. A linear build that is under way carries on from the next
+    training day's own target, so changing the plan mid-year does not drop back to the first day. */
+export function continueFrom(data: Data, asOf: string): Settings {
+  const settings = structuredClone(data.settings)
+  if (settings.model !== 'linear') return settings
+  const next = data.plan.find(day => day.date >= asOf && day.kind === 'training' && day.target > 0 && !Object.hasOwn(data.overrides, day.date))
+  return next ? { ...settings, baseline: Math.max(settings.baseline, next.target - addedReps(data, next)) } : settings
 }
 
 /** Apply just the edited calendar dates after checking the saved weekly workload. */

@@ -16,6 +16,7 @@ self.addEventListener('install', event => {
     new Request(new URL(file, self.registration.scope), { cache: 'reload' })
   ))))
 })
+self.addEventListener('message', event => { if (event.data === 'activate') self.skipWaiting() })
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
     keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key))

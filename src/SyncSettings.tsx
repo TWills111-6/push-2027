@@ -1,63 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Session } from '@supabase/supabase-js'
-import { cloud, syncAccount } from './cloudSync.ts'
-import type { ConflictChoice } from './syncMerge.ts'
-import { readSyncCheckpoint, subscribeData } from './storage.ts'
-
-export function useCloudSync() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [message, setMessage] = useState('')
-  const [conflicts, setConflicts] = useState<string[]>([])
-  const [busy, setBusy] = useState(false)
-  const running = useRef(false)
-  const account = session?.user.id
-  useEffect(() => {
-    if (!cloud) return
-    const { data } = cloud.auth.onAuthStateChange((_event, next) => setSession(next))
-    return () => data.subscription.unsubscribe()
-  }, [])
-  async function sync(choice?: ConflictChoice) {
-    if (!account || running.current || !navigator.onLine) return
-    running.current = true
-    setBusy(true)
-    try {
-      const result = await syncAccount(account, choice)
-      setConflicts(result.conflicts)
-      setMessage(result.conflicts.length ? 'Review conflicting changes before sync can continue.' : 'Synced at ' + new Date().toLocaleTimeString())
-    } catch (error) {
-      setMessage('Sync paused. ' + (error instanceof Error ? error.message : 'Try again.'))
-    } finally {
-      running.current = false
-      setBusy(false)
-    }
-  }
-  useEffect(() => {
-    if (!account) return
-    let timer = 0
-    const queue = () => {
-      if (running.current) return
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => void sync(), 800)
-    }
-    queue()
-    const interval = window.setInterval(queue, 25_000)
-    const unsubscribe = subscribeData(queue)
-    window.addEventListener('online', queue)
-    window.addEventListener('focus', queue)
-    return () => {
-      unsubscribe()
-      window.clearTimeout(timer)
-      window.clearInterval(interval)
-      window.removeEventListener('online', queue)
-      window.removeEventListener('focus', queue)
-    }
-  }, [account])
-  return { session, message, conflicts, busy, sync }
-}
+import { useState, type FormEvent } from 'react'
+import { readSyncCheckpoint } from './storage.ts'
+import { syncConfigured, type useCloudSync } from './useCloudSync.ts'
 
 export function SyncSettings({ state }: { state: ReturnType<typeof useCloudSync> }) {
   const [notice, setNotice] = useState('')
   const [working, setWorking] = useState(false)
+  const cloud = state.client
   async function authenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!cloud || working) return
@@ -81,9 +29,10 @@ export function SyncSettings({ state }: { state: ReturnType<typeof useCloudSync>
       setWorking(false)
     }
   }
-  return <section className="panel setting-fields">
+  return <section className="panel setting-fields" id="sync">
     <h2>Cross-device sync</h2>
-    {!cloud ? <p>Sync is available in the hosted build. Your workouts are saved on this device.</p> : state.session ? <>
+    {!syncConfigured ? <p>Sync is available in the hosted build. Your workouts are saved on this device.</p>
+      : !cloud ? <p role="status">{state.message || 'Loading sync…'}</p> : state.session ? <>
       <p>Signed in as {state.session.user.email}. Leave this app open while changes sync.</p>
       <p role="status">{state.message}</p>
       {state.conflicts.length > 0 && <div className="notice">
@@ -94,7 +43,7 @@ export function SyncSettings({ state }: { state: ReturnType<typeof useCloudSync>
       <div className="report-actions"><button disabled={state.busy} onClick={() => void state.sync()}>{state.busy ? 'Syncing…' : 'Sync now'}</button>
         <button disabled={state.busy || working} onClick={() => {
           setWorking(true)
-          void cloud!.auth.signOut({ scope: 'local' }).then(({ error }) => setNotice(error ? error.message : 'Signed out. Local workouts are still here.'))
+          void cloud.auth.signOut({ scope: 'local' }).then(({ error }) => setNotice(error ? error.message : 'Signed out. Local workouts are still here.'))
             .catch(() => setNotice('Sign-out failed. Try again.')).finally(() => setWorking(false))
         }}>Sign out</button></div>
     </> : <form className="setting-fields" onSubmit={authenticate}>

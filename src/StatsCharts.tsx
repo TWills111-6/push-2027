@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { Segmented } from './shared.tsx'
 import type { AnalyticsSummary } from './analytics.ts'
 import { weekKey } from './dates.ts'
 
@@ -32,7 +33,7 @@ export function ProgressChart({ stats, goal, today }: { stats: AnalyticsSummary;
   const start = Math.max(0, now)
   const done = now < 0 ? 0 : stats.daily[now].cumulative
   const difference = stats.projected - goal
-  return <section className="panel chart-panel" aria-labelledby="progress-chart-title">
+  return <section className="chart-body" aria-labelledby="progress-chart-title">
     <h2 id="progress-chart-title">Annual progress</h2>
     <p className="chart-summary">{goal <= 0 ? `On course for ${format.format(stats.projected)} reps by 31 December.`
       : difference >= 0 ? `Your plan reaches ${format.format(stats.projected)} reps by 31 December.`
@@ -41,9 +42,9 @@ export function ProgressChart({ stats, goal, today }: { stats: AnalyticsSummary;
     <figure className="chart-figure" aria-hidden="true"><svg className="stats-chart" viewBox={`0 0 ${WIDTH} 192`}>
       <Axis top={top} />
       {goal > 0 && <path className="chart-goal" d={`M${LEFT} ${y(goal, top)}H${RIGHT}`} />}
-      {start < last && <path className="chart-projected" d={line(start, last, index => index === start ? done : stats.daily[index].projected)} />}
+      <g className="chart-wipe">{start < last && <path className="chart-projected" d={line(start, last, index => index === start ? done : stats.daily[index].projected)} />}
       {now >= 0 && <><path className="chart-actual" d={line(0, now, index => stats.daily[index].cumulative)} />
-        <circle className="chart-now" cx={x(now)} cy={y(done, top)} r="4.5" /></>}
+        <circle className="chart-now" cx={x(now)} cy={y(done, top)} r="4.5" /></>}</g>
       {[0, 90, 181, 273].map(index => <text className="chart-tick" key={index} x={x(index)} y="186">{months[Number(stats.daily[index].date.slice(5, 7)) - 1]}</text>)}
       <text className="chart-tick" x={RIGHT} y="186" textAnchor="end">Dec</text>
     </svg></figure>
@@ -72,17 +73,16 @@ export function VolumeChart({ stats, today }: { stats: AnalyticsSummary; today: 
   const top = axisTop(Math.max(...bars.flatMap(bar => [bar.actual, bar.target])))
   const slot = (RIGHT - LEFT) / Math.max(bars.length, range === 'weeks' ? 4 : 1)
   const width = Math.min(30, slot * .72)
-  return <section className="panel chart-panel" aria-labelledby="volume-chart-title">
+  return <section className="chart-body" aria-labelledby="volume-chart-title">
     <h2 id="volume-chart-title">Training volume</h2>
     <p className="chart-summary">{range === 'days' ? 'Today' : range === 'weeks' ? 'This week' : 'This month'}: {format.format(now.actual)} of {format.format(now.target)} planned reps.</p>
-    <div className="segmented" role="group" aria-label="Training volume range">{ranges.map(([value, label]) =>
-      <button type="button" key={value} aria-pressed={range === value} onClick={() => setRange(value)}>{label}</button>)}</div>
+    <Segmented small label="Training volume range" options={ranges} value={range} onChange={setRange} />
     <div className="chart-legend"><span className="is-bar actual">Logged</span><span className="is-bar">Planned</span></div>
-    {bars.some(bar => bar.actual || bar.target) ? <figure className="chart-figure" aria-hidden="true"><svg className="stats-chart" viewBox={`0 0 ${WIDTH} 192`}>
+    {bars.some(bar => bar.actual || bar.target) ? <figure className="chart-figure" aria-hidden="true"><svg className="stats-chart" key={range} viewBox={`0 0 ${WIDTH} 192`}>
       <Axis top={top} />
       {bars.map((bar, index) => {
         const middle = LEFT + slot * (index + .5)
-        return <g key={bar.label}>
+        return <g className="chart-bar" key={bar.label} style={{ '--order': index } as CSSProperties}>
           <title>{`${bar.label}: ${format.format(bar.actual)} logged, ${format.format(bar.target)} planned`}</title>
           <rect className="comparison-bar" x={middle - width / 2} y={y(bar.target, top)} width={width} height={BASE - y(bar.target, top)} rx="3" />
           <rect className="actual-bar" x={middle - width * .3} y={y(bar.actual, top)} width={width * .6} height={BASE - y(bar.actual, top)} rx="2" />

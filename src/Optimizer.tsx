@@ -12,28 +12,19 @@ function dayLabel(key: string) {
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
-function describe(plan: CatchUpPlan, today: string): { title: string; detail: string } {
-  if (today > '2027-12-31') return { title: 'The 2027 plan has finished', detail: 'There are no training days left to change.' }
-  if (!plan.hasPlan) return {
-    title: 'Set your starting point',
-    detail: 'Choose a daily start and how many reps to add each training day, such as 150 and 2. Missed reps are then worked out here.',
-  }
-  if (!plan.gap) return {
-    title: plan.missedTotal ? 'Missed reps made up' : 'You are on plan',
-    detail: plan.changed ? 'The added reps are no longer needed. Update the plan to take them out.'
-      : 'If you miss a day or fall short, this shows how those reps could be shared across later training days.',
-  }
+/** One line for the card. `mark` shows a tick when nothing needs doing. */
+function describe(plan: CatchUpPlan, today: string): { title: string; detail?: string; mark?: boolean } {
+  if (today > '2027-12-31') return { title: 'The 2027 plan has finished' }
+  if (!plan.hasPlan) return { title: 'No plan yet', detail: 'Set a daily start and increase to get daily targets.' }
+  if (!plan.gap) return plan.changed ? { title: 'Missed reps made up', detail: 'The added reps are no longer needed.' }
+    : { title: 'On plan', detail: plan.missedTotal ? 'Missed reps made up.' : undefined, mark: true }
   const title = `${count(plan.gap, 'rep')} to make up`
-  if (!plan.distributed) return {
-    title,
-    detail: plan.unallocated ? 'No later training day has room within your limits.'
-      : plan.covered ? 'Your plan still reaches the annual goal, so nothing needs to be added.'
-        : 'Today and your locked days already cover this.',
-  }
+  if (!plan.distributed) return { title, detail: plan.unallocated ? 'No later training day has room within your limits.'
+    : plan.covered ? 'Your plan still reaches the annual goal.' : 'Today and your locked days already cover this.' }
   const added = plan.days.filter(day => day.extra > 0).map(day => day.extra)
   const low = Math.min(...added), high = Math.max(...added)
-  const share = low === high ? count(high, 'rep') : `${fmt(low)} to ${fmt(high)} reps`
-  return { title, detail: `${plan.changed ? 'Adds' : 'Your plan includes'} ${share} on ${count(plan.extraDays, 'training day')}, on top of the usual build.` }
+  return { title, mark: !plan.changed,
+    detail: `${low === high ? signed(high) : `+${fmt(low)} to ${fmt(high)}`} a day over ${count(plan.extraDays, 'training day')}${plan.changed ? '' : ', in your plan'}` }
 }
 
 function DayTable({ plan, rows, label }: { plan: CatchUpPlan; rows: CatchUpPlan['days']; label: string }) {
@@ -54,7 +45,8 @@ export function Optimizer({ data, today, save, navigate }: {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; text: string }>()
   const lock = useRef(false)
-  const { title, detail } = describe(plan, today)
+  const [open, setOpen] = useState(false)
+  const { title, detail, mark } = describe(plan, today)
   const commit = async (change: (data: Data, today: string) => Data, text: string) => {
     if (lock.current) return
     lock.current = true; setBusy(true); setResult(undefined)
@@ -74,13 +66,15 @@ export function Optimizer({ data, today, save, navigate }: {
     ['Shared over later days', plan.distributed],
     ['No room within your limits', plan.unallocated],
   ]
-  return <section className="optimizer" aria-labelledby="optimizer-title">
-    <h2 id="optimizer-title">Plan optimizer</h2>
-    <p className="optimizer-status">{plan.hasPlan && !plan.gap && <Icon name="ready" />}{title}</p>
-    <p className="optimizer-detail">{detail}</p>
-    {!plan.hasPlan && today <= '2027-12-31' && <button type="button" className="training-button training-button-primary" onClick={() => navigate('planner')}>Build your plan</button>}
+  return <section className={`training-section optimizer${plan.changed ? ' needs-action' : ''}`} aria-label="Plan optimizer">
+    <div className="optimizer-line"><div><h2>{mark && <Icon name="ready" />}{title}</h2>{detail && <p>{detail}</p>}</div>
+      {!plan.hasPlan ? today <= '2027-12-31' && <button type="button" className="training-button training-button-primary" onClick={() => navigate('planner')}>Build your plan</button>
+        : plan.days.length > 0 || plan.gap > 0 ? <button type="button" className={`training-button${plan.changed && !open ? ' training-button-primary' : ''}`} aria-expanded={open} aria-controls="optimizer-details"
+          onClick={() => setOpen(value => !value)}>{open ? 'Hide' : plan.changed ? 'Fix it' : 'Details'}</button> : null}
+    </div>
+    {open && plan.hasPlan && <div className="unfold" id="optimizer-details"><div>
     {plan.days.length > 0 && <DayTable plan={plan} rows={plan.days.slice(0, 3)} label="Next training days" />}
-    {plan.unallocated > 0 && plan.distributed > 0 && <p className="optimizer-detail"><strong>{count(plan.unallocated, 'rep')}</strong> {plan.unallocated === 1 ? 'does' : 'do'} not fit within your limits and will stay out of the plan.</p>}
+    {plan.unallocated > 0 && plan.distributed > 0 && <p className="optimizer-note"><strong>{count(plan.unallocated, 'rep')}</strong> {plan.unallocated === 1 ? 'does' : 'do'} not fit within your limits and will stay out of the plan.</p>}
     {(plan.changed || plan.applied > 0) && <div className="optimizer-actions">
       {plan.changed ? <button type="button" className="training-button training-button-primary" disabled={busy}
         onClick={() => void commit(applyCatchUp, plan.distributed ? 'Added reps saved to your plan.' : 'Plan updated.')}>{busy ? 'Saving…' : plan.applied || !plan.distributed ? 'Update plan' : 'Add to plan'}</button>
@@ -89,7 +83,7 @@ export function Optimizer({ data, today, save, navigate }: {
         onClick={() => void commit(removeCatchUp, 'Added reps removed from later days.')}>Remove added reps</button>}
     </div>}
     {result && <p className={`training-notice is-${result.ok ? 'success' : 'error'}`} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
-    {plan.hasPlan && (plan.missed.length > 0 || plan.days.length > 3) && <details className="optimizer-breakdown">
+    {plan.hasPlan && (plan.missed.length > 0 || plan.days.length > 3) && <details className="fold optimizer-breakdown">
       <summary>See the full breakdown</summary>
       {plan.missed.length > 0 && <>
         <h3>How the total is worked out</h3>
@@ -108,5 +102,6 @@ export function Optimizer({ data, today, save, navigate }: {
         <div className="chart-table" tabIndex={0} role="group" aria-label="Every later training day, scrollable"><DayTable plan={plan} rows={plan.days} label="Every later training day" /></div>
       </>}
     </details>}
+    </div></div>}
   </section>
 }

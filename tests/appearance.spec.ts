@@ -25,24 +25,15 @@ test('320px view has no horizontal page overflow and keeps the logging action re
   await page.setViewportSize({ width: 320, height: 760 })
   await page.clock.setFixedTime(new Date('2027-07-01T00:00:00Z'))
   await page.goto('/')
-  await openTool(page, 'Log sets')
+  await page.getByRole('button', { name: 'Add set', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Save set', exact: true })).toBeEnabled()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321)
 })
 
-test('More holds the secondary tools, closes on Escape and follows links', async ({ page }) => {
-  await page.goto('/')
-  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  const more = navigation.getByRole('button', { name: 'More', exact: true })
-  await expect(navigation.getByRole('link')).toHaveCount(4)
-  await more.click()
-  await expect(navigation.getByRole('link')).toHaveCount(9)
-  await page.keyboard.press('Escape')
-  await expect(navigation.getByRole('link')).toHaveCount(4)
-  await expect(more).toBeFocused()
-  await more.click()
-  await expect(navigation.getByRole('link', { name: 'Achievements' })).toBeInViewport()
-  await navigation.getByRole('link', { name: 'Achievements' }).click()
-  await expect(page.getByRole('heading', { name: 'Achievements', exact: true })).toBeVisible()
-  await expect(more).toHaveAttribute('aria-expanded', 'false')
+test('links to screens that were merged still open the right place', async ({ page }) => {
+  for (const [hash, heading] of [['goal', 'Plan'], ['achievements', 'Stats'], ['backup', 'Settings'], ['log', 'Today']]) {
+    await page.goto('/#' + hash)
+    await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link')).toHaveCount(5)
 })

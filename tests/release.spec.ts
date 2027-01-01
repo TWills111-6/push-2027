@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { logPreset } from './navigation.ts'
 import { basename, extname, resolve } from 'node:path'
 
-test('static project subpath and service worker release preserve local records', async ({ page, context }, testInfo) => {
+for (const way of ['reopening', 'the Update button']) test(`static project subpath and service worker release by ${way} preserve local records`, async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name !== 'Desktop Chromium', 'One origin-scoped release test')
   const types: Record<string, string> = {
     '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
@@ -31,18 +32,26 @@ test('static project subpath and service worker release preserve local records',
     await page.clock.setFixedTime(new Date('2027-01-09T22:00:00Z'))
     await page.goto(url)
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
-    await page.getByRole('button', { name: '+5 reps', exact: true }).click()
+    await logPreset(page, 5)
     await expect(page.getByText('5 reps', { exact: true })).toBeVisible()
     update = true
     await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update() })
     await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))
-    await page.close()
-    const upgraded = await context.newPage()
-    await upgraded.clock.setFixedTime(new Date('2027-01-09T22:00:00Z'))
-    await expect.poll(async () => {
-      await upgraded.goto(url)
-      return upgraded.locator('meta[name="release-test"]').count()
-    }).toBe(1)
+    const button = page.getByRole('button', { name: 'Update', exact: true })
+    await expect(button).toBeVisible()
+    let upgraded = page
+    if (way === 'reopening') {
+      await page.close()
+      upgraded = await context.newPage()
+      await upgraded.clock.setFixedTime(new Date('2027-01-09T22:00:00Z'))
+      await expect.poll(async () => {
+        await upgraded.goto(url)
+        return upgraded.locator('meta[name="release-test"]').count()
+      }).toBe(1)
+    } else {
+      await button.click()
+      await expect(page.locator('meta[name="release-test"]')).toHaveCount(1)
+    }
     await upgraded.waitForFunction(() => navigator.serviceWorker.controller !== null)
     await context.setOffline(true)
     await upgraded.reload()

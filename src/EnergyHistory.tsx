@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AnalyticsSummary } from './analytics.ts'
 import { weekKey } from './dates.ts'
 import { ENERGY } from './energy.ts'
+import { Segmented } from './shared.tsx'
 
 const format = new Intl.NumberFormat()
 
@@ -29,11 +30,8 @@ export function EnergyHistory({ stats, today }: { stats: AnalyticsSummary; today
   const hasData = rows.some(row => row.actual > 0 || (row.saved ?? 0) > 0 || row.mark || row.counts.some(count => count > 0))
   const reduced = rows.some(row => row.note)
   return <section className="energy-history" aria-labelledby="energy-history-title">
-    <h2 className="sr-only" id="energy-history-title">Energy and workload</h2>
-    <div className="report-actions energy-range" role="group" aria-label="Energy history range">
-      <button type="button" aria-pressed={!weekly} onClick={() => setWeekly(false)}>Last 28 days</button>
-      <button type="button" aria-pressed={weekly} onClick={() => setWeekly(true)}>By week</button>
-    </div>
+    <h2 id="energy-history-title">Energy and workload</h2>
+    <Segmented small label="Energy history range" options={[['days', 'Last 28 days'], ['weeks', 'By week']] as const} value={weekly ? 'weeks' : 'days'} onChange={value => setWeekly(value === 'weeks')} />
     <div className="chart-legend"><span className="is-bar">Saved plan</span><span className="is-tick">Suggested</span><span className="is-bar actual">Logged</span></div>
     {!weekly && <p className="energy-key">Letters under the bars: G good energy, L low energy, R rest.</p>}
     {hasData ? <figure className="chart-figure" aria-hidden="true">

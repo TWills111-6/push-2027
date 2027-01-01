@@ -5,9 +5,9 @@ test('energy level adjusts the suggestion reversibly and appears in history and 
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/#planner')
-  await page.getByLabel(/starting baseline/i).fill('20')
-  await page.getByLabel(/daily limit/i).fill('30')
-  await page.getByLabel(/weekly limit/i).fill('200')
+  await page.getByLabel('Daily start').fill('20')
+  await page.getByLabel('Daily limit').fill('30')
+  await page.getByLabel('Weekly limit').fill('200')
   await page.getByRole('checkbox', { name: /reviewed the comparison/i }).check()
   await page.getByRole('button', { name: /confirm and apply plan/i }).click()
   await expect(page.getByText('Plan confirmed and saved.')).toBeVisible()
@@ -26,13 +26,13 @@ test('energy level adjusts the suggestion reversibly and appears in history and 
   await expect(summary).toContainText(`Suggested: ${half} `)
   await page.reload()
   await expect(summary).toHaveText(`Saved target: ${saved} · Suggested: ${half} · Logged: 0`)
-  await expect(page.getByRole('heading', { name: 'Suggested today' })).toBeVisible()
+  await expect(page.getByText(`Suggested for your energy. Saved target ${saved}.`)).toBeVisible()
 
   await page.getByRole('link', { name: 'Calendar', exact: true }).click()
   await expect(page.getByRole('button', { name: new RegExp(`January 11: ${saved} target, 0 logged, low energy, ${half} suggested`) })).toBeVisible()
 
   await page.getByRole('link', { name: 'Analytics', exact: true }).click()
-  await page.locator('summary', { hasText: 'Energy and workload' }).click()
+  await page.getByText('More stats', { exact: true }).click()
   const panel = page.getByRole('region', { name: 'Energy and workload' })
   await panel.getByText('View energy data').click()
   await expect(panel.getByRole('row', { name: new RegExp(`2027-01-11 Low energy ${saved} ${half} 0`) })).toBeVisible()
