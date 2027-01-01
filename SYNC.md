@@ -1,6 +1,6 @@
 # Cross-device sync
 
-The installed app saves locally first. Sign in from Settings on each device using the same account. While the app is open it syncs on reconnect, after edits and periodically. Theme and backup-download history are per device.
+The installed app saves locally first. When sync is configured, a sign-in screen comes before the app until this browser has an account. Someone already signed in still gets in offline. Use the same account on each device. While the app is open it syncs on reconnect, after edits and periodically. Theme and backup-download history are per device.
 
 Use a dedicated Supabase project. Apply the SQL under supabase/migrations. Configure the actual HTTPS app URL as the Auth Site URL and an allowed redirect. Use the project URL and publishable key in .env.local for local development, or PUSH_SUPABASE_URL and PUSH_SUPABASE_KEY GitHub Actions variables for Pages. A privileged key belongs only on a server. The app remains local-only when these values are absent.
 

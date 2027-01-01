@@ -5,6 +5,7 @@ import { workload } from './energy.ts'
 import { Confetti } from './Motion.tsx'
 import { Icon } from './Presentation.tsx'
 import { repsFor, type ScreenProps } from './shared.tsx'
+import { SignInGate } from './SignIn.tsx'
 import { readData, subscribeData, updateData } from './storage.ts'
 import { QuickLog, Today } from './Today.tsx'
 import { MILESTONES, type Data, type SetRecord } from './types.ts'
@@ -247,6 +248,7 @@ function App() {
   const closeSheet = () => quickLog.current?.close()
   const navigate = (route: string) => { location.hash = route }
   const Plain = plainScreens[page]
+  if (cloudSync.mustSignIn) return <SignInGate cloud={cloudSync.client} message={cloudSync.message || error} />
   return <>
     <a className="skip" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
     <header className="site-header" onClick={followRoute}>

@@ -7,10 +7,18 @@ type Cloud = typeof import('./cloudSync.ts')
 export type SyncStatus = 'off' | 'offline' | 'waiting' | 'syncing' | 'synced' | 'attention'
 export const syncConfigured = Boolean(import.meta.env.VITE_PUSH_SUPABASE_URL && import.meta.env.VITE_PUSH_SUPABASE_KEY)
 
+/** True when this browser holds a sign-in. Works offline and before the sync code loads, so nobody signed in is stopped at the door. */
+function hasSavedSession() {
+  if (!syncConfigured) return false
+  const project = new URL(import.meta.env.VITE_PUSH_SUPABASE_URL).hostname.split('.')[0]
+  try { return localStorage.getItem(`sb-${project}-auth-token`) !== null } catch { return false }
+}
+
 /** Loads the sync code once the first screen is ready, then keeps this browser and the account in step. */
 export function useCloudSync(ready: boolean) {
   const [cloud, setCloud] = useState<Cloud>()
   const [session, setSession] = useState<Session | null>(null)
+  const [known, setKnown] = useState(hasSavedSession)
   const [message, setMessage] = useState('')
   const [conflicts, setConflicts] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -27,7 +35,7 @@ export function useCloudSync(ready: boolean) {
   }, [ready])
   useEffect(() => {
     if (!cloud?.cloud) return
-    const { data } = cloud.cloud.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = cloud.cloud.auth.onAuthStateChange((_event, next) => { setSession(next); setKnown(Boolean(next) || hasSavedSession()) })
     return () => data.subscription.unsubscribe()
   }, [cloud])
   useEffect(() => {
@@ -87,5 +95,5 @@ export function useCloudSync(ready: boolean) {
   // A routine check while everything is already synced does not flicker the label.
   const status: SyncStatus = !session ? progress === 'attention' ? 'attention' : 'off' : !online ? 'offline'
     : progress === 'waiting' && busy ? 'syncing' : progress
-  return { client: cloud?.cloud, session, message, conflicts, busy, sync, status }
+  return { client: cloud?.cloud, session, message, conflicts, busy, sync, status, mustSignIn: syncConfigured && !known }
 }

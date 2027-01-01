@@ -403,6 +403,9 @@ main > .screen + .notice { margin-top: 1rem }
 /* Settings */
 .report-workspace { display: grid; gap: 1rem; align-items: start }
 .report-workspace > .panel { margin: 0 }
+.sign-in-gate { display: grid; place-items: center; min-height: 100dvh; margin: 0; padding: 1.25rem }
+.sign-in-gate .panel { width: min(100%, 25rem); padding: 1.6rem; animation: rise .55s var(--ease) both }
+.sign-in-gate :is(.report-actions button) { flex: 1 }
 .setting-fields { display: grid; gap: .8rem; align-content: start }
 .setting-fields :is(h2, p) { margin: 0 }
 .setting-fields label, .backup-file { display: grid; gap: .35rem; max-width: 30rem; min-width: 0; font-weight: 650 }
