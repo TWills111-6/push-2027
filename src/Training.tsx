@@ -3,6 +3,7 @@ import { dateKeys, isChallengeDate, todayKey, weekKey, weekday } from './dates.t
 import { applyCalendarChanges, makePlan } from './planner.ts'
 import { MILESTONES, MODELS, type Data, type Day, type Model, type PlanResult, type SetRecord } from './types.ts'
 import { Icon, ScreenHeading } from './Presentation.tsx'
+import { ENERGY, ENERGY_LEVELS, setEnergy, workload, type Energy, type Workload } from './energy.ts'
 import './training.css'
 
 export interface TrainingProps {
@@ -28,7 +29,7 @@ const modelHelp: Record<Model, string> = {
   nonlinear: 'Vary sessions while keeping the overall goal in view.',
   custom: 'Use the targets you enter on individual calendar dates.',
   adaptive: 'Adjust the plan around your recent training history.',
-  recovery: 'Leave room for recovery ranges and readiness check-ins.',
+  recovery: 'Leave room for recovery ranges and a lighter fourth week.',
   monthly: 'Use the monthly totals you enter below.',
 }
 const id = () => globalThis.crypto?.randomUUID?.() ?? `set-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -125,29 +126,43 @@ function RecordList({ records, save }: { records: SetRecord[]; save: TrainingPro
   </>
 }
 
+function EnergyPicker({ data, day, save }: { data: Data; day: string; save: TrainingProps['save'] }) {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ day: string; ok: boolean; text: string }>()
+  const lock = useRef(false)
+  const { saved, suggested, energy, usesRecoveryTarget } = workload(data, day)
+  const choose = async (value: Energy | undefined) => {
+    if (lock.current) return
+    lock.current = true; setBusy(true)
+    const ok = await save(current => setEnergy(current, day, value))
+    lock.current = false; setBusy(false)
+    setResult({ day, ok, text: !ok ? 'Could not save your energy level. Try again.' : value ? 'Energy level saved.' : 'Energy level cleared.' })
+  }
+  return <>
+    <div className="training-checkins" role="group" aria-label={`Energy level for ${dateLabel(day)}`}>{ENERGY_LEVELS.map(value => <button type="button" key={value}
+      className={`training-checkin ${energy === value ? 'is-selected' : ''}`} aria-pressed={energy === value} disabled={busy} onClick={() => void choose(value)}>
+      <Icon name={value} /><span><strong>{ENERGY[value].label}</strong><small>{ENERGY[value].detail}</small></span>
+    </button>)}</div>
+    <p className="energy-summary">Saved target: {saved === null ? 'none' : fmt(saved)} · Suggested: {suggested === null ? 'none' : fmt(suggested)} · Logged: {fmt(repsFor(data, day))}</p>
+    {usesRecoveryTarget && <p className="energy-summary">Low energy keeps the existing recovery target.</p>}
+    {energy && <button type="button" className="training-link-button" disabled={busy} onClick={() => void choose(undefined)}>Clear energy level</button>}
+    {result?.day === day && <Notice kind={result.ok ? 'success' : 'error'}>{result.text}</Notice>}
+  </>
+}
+const isAdjusted = ({ saved, suggested }: Workload) => suggested !== null && suggested !== saved
+
 export function Today(props: TrainingProps) {
   const { data, today, selected, select, navigate, openQuickLog } = props
   const save = useQueuedSave(props.save)
   const day = selected || today
-  const target = currentTarget(data, day)
+  const load = workload(data, day)
+  const adjusted = isAdjusted(load)
+  const target = adjusted ? load.suggested! : load.saved ?? 0
   const done = repsFor(data, day)
   const records = recordsFor(data, day)
   const [message, setMessage] = useState('')
-  const check = data.checkIns[day]
   const [busy, setBusy] = useState(false)
   const actionLock = useRef(false)
-  const checkIn = async (value: 'ready' | 'reduce' | 'rest') => {
-    if (actionLock.current) return
-    actionLock.current = true; setBusy(true)
-    const ok = await save(current => ({
-      ...current,
-      checkIns: { ...current.checkIns, [day]: value },
-      plan: current.plan.map(item => item.date === day && value !== 'ready' ? {
-        ...item, kind: 'recovery', target: value === 'rest' ? 0 : Math.floor(item.target / (current.checkIns[day] === 'reduce' ? 1 : 2))
-      } : item)
-    }))
-    actionLock.current = false; setBusy(false); setMessage(ok ? 'Check-in saved.' : 'Could not save your check-in. Try again.')
-  }
   const add = async (reps: number) => {
     if (actionLock.current || !isChallengeDate(day) || day > today || !Number.isInteger(reps) || reps <= 0) return
     actionLock.current = true
@@ -174,16 +189,17 @@ export function Today(props: TrainingProps) {
           <div className="annual-caption"><span>{annualPercent.toFixed(1)}% complete</span><span>{fmt(goal - annual)} to go</span></div></>}
       </section>
       <div className="session-metrics">
-        <section><Icon name="goal" /><div><h2>{day === today ? "Today's target" : 'Daily target'}</h2><strong>{target ? fmt(target) : currentDay(data, day)?.kind === 'rest' ? 'Rest' : '-'}</strong></div></section>
+        <section><Icon name="goal" /><div><h2>{adjusted ? day === today ? 'Suggested today' : 'Suggested' : day === today ? "Today's target" : 'Daily target'}</h2><strong>{target ? fmt(target) : load.energy === 'rest' || currentDay(data, day)?.kind === 'rest' ? 'Rest' : '-'}</strong>{adjusted && <small>Saved target {load.saved === null ? 'none' : fmt(load.saved)}</small>}</div></section>
         <section><Icon name="reps" /><div><h2>{day === today ? 'Logged today' : 'Logged'}</h2><strong>{fmt(done)}</strong></div></section>
       </div>
       <section className="today-week">
         <div className="week-heading"><h2>This week</h2>{week.length > 0 && <span>{shortDate(week[0])} - {shortDate(week[week.length - 1])}</span>}</div>
         <div className="training-day-picker">{week.map(date => {
           const logged = repsFor(data, date)
-          const scheduled = currentTarget(data, date)
+          const dayLoad = workload(data, date)
+          const scheduled = dayLoad.suggested ?? 0
           const complete = scheduled > 0 && logged >= scheduled
-          const rest = currentDay(data, date)?.kind === 'rest'
+          const rest = dayLoad.energy === 'rest' || currentDay(data, date)?.kind === 'rest'
           return <button type="button" key={date} className={`training-date-chip ${date === day ? 'is-selected' : ''} ${complete ? 'is-complete' : ''}`}
             aria-label={dateLabel(date)} aria-pressed={date === day} onClick={() => select(date)}>
             <span>{dayNames[weekday(date)]}</span><strong>{Number(date.slice(-2))}</strong>
@@ -209,11 +225,8 @@ export function Today(props: TrainingProps) {
       <Section title="Logged sets" detail={`${records.length} ${records.length === 1 ? 'set' : 'sets'} · ${fmt(done)} total`} className="today-records">
         <RecordList key={day} records={records} save={save} />
       </Section>
-      {day === today && <Section title="How are you feeling?" detail="Choose how to approach today’s session." className="today-readiness">
-        <div className="training-checkins">{(['ready', 'reduce', 'rest'] as const).map(value => <button type="button" key={value}
-          className={`training-checkin ${check === value ? 'is-selected' : ''}`} aria-pressed={check === value} disabled={busy} onClick={() => void checkIn(value)}>
-          <Icon name={value} /><strong>{value === 'ready' ? 'Ready' : value === 'reduce' ? 'Take it lighter' : 'Rest today'}</strong>
-        </button>)}</div>
+      {isChallengeDate(day) && day <= today && <Section title="How are you feeling?" detail={`Your energy level changes the suggested reps for ${day === today ? 'today' : dateLabel(day)}. The saved plan stays as it is.`} className="today-readiness">
+        <EnergyPicker key={day} data={data} day={day} save={save} />
       </Section>}
     </div>
   </div>
@@ -355,6 +368,7 @@ export function Calendar(props: TrainingProps) {
     if (ok) { setMove(false); select(destination); setMonth(destination.slice(0, 7)) }
     setMessage(ok ? `Moved ${dateLabel(source, { month: 'short', day: 'numeric' })} target to ${dateLabel(destination, { month: 'short', day: 'numeric' })}.` : 'Target could not be moved. Try again.')
   }
+  const selectedLoad = workload(data, selected)
   return <Page title="Calendar" intro="Track, plan, and adjust.">
     <div className="calendar-legend"><span className="legend-complete">Completed</span><span className="legend-planned">Planned</span><span className="legend-rest">Rest</span></div>
     <section className="training-calendar"><div className="training-calendar-head"><button className="training-button training-button-quiet" type="button" aria-label="Previous month" onClick={() => changeMonth(-1)} disabled={month === '2026-01'}><Icon name="left" /></button><div><h2>{monthNames[monthNumber - 1]} {year}</h2>
@@ -362,14 +376,18 @@ export function Calendar(props: TrainingProps) {
         {[2026, 2027, 2028].map(value => <option key={value}>{value}</option>)}
       </select></label></div><button className="training-button training-button-quiet" type="button" aria-label="Next month" onClick={() => changeMonth(1)} disabled={month === '2028-12'}><Icon name="right" /></button></div><div className="training-calendar-grid" role="group" aria-label={`${monthNames[monthNumber - 1]} ${year}`}><div className="training-calendar-weekdays" aria-hidden="true">{[...dayNames.slice(1), dayNames[0]].map(name => <span key={name}>{name}</span>)}</div><div className="training-calendar-days">{Array.from({ length: padding }, (_, i) => <span className="training-calendar-blank" key={`pad-${i}`} />)}{days.map(day => {
       const target = currentTarget(data, day), done = repsFor(data, day), override = data.overrides[day]
-      const complete = target > 0 && done >= target
-      const rest = currentDay(data, day)?.kind === 'rest'
-      return <div className={`training-calendar-cell ${selected === day ? 'is-selected' : ''} ${day < today ? 'is-past' : ''} ${target ? 'has-target' : ''} ${complete ? 'is-complete' : ''} ${rest ? 'is-rest' : ''}`} key={day}>
-        <button type="button" className="training-calendar-day" aria-pressed={selected === day} aria-label={`${dateLabel(day)}: ${fmt(target)} target, ${fmt(done)} logged${override?.locked ? ', locked' : ''}`} disabled={!isChallengeDate(day)} onClick={() => { select(day); setMove(false); setMessage('') }} onDoubleClick={() => void setTarget(day)}><strong>{Number(day.slice(-2))}</strong>{complete ? <Icon name="ready" /> : target ? <i className="day-dot" aria-hidden="true" /> : rest ? <Icon name="minus" /> : null}</button>
+      const load = workload(data, day)
+      const goal = load.suggested ?? 0
+      const complete = goal > 0 && done >= goal
+      const rest = load.energy === 'rest' || currentDay(data, day)?.kind === 'rest'
+      const energyLabel = load.energy ? `, ${ENERGY[load.energy].label.toLowerCase()}` : ''
+      const suggestedLabel = isAdjusted(load) ? `, ${fmt(goal)} suggested` : ''
+      return <div className={`training-calendar-cell ${selected === day ? 'is-selected' : ''} ${day < today ? 'is-past' : ''} ${goal ? 'has-target' : ''} ${complete ? 'is-complete' : ''} ${rest ? 'is-rest' : ''}`} key={day}>
+        <button type="button" className="training-calendar-day" aria-pressed={selected === day} aria-label={`${dateLabel(day)}: ${fmt(target)} target, ${fmt(done)} logged${override?.locked ? ', locked' : ''}${energyLabel}${suggestedLabel}`} disabled={!isChallengeDate(day)} onClick={() => { select(day); setMove(false); setMessage('') }} onDoubleClick={() => void setTarget(day)}><strong>{Number(day.slice(-2))}</strong>{complete ? <Icon name="ready" /> : goal ? <i className="day-dot" aria-hidden="true" /> : rest ? <Icon name="minus" /> : null}{load.energy && <span className="day-energy" aria-hidden="true">{ENERGY[load.energy].mark}</span>}</button>
 
       </div>
-    })}</div></div><p className="training-calendar-help">Select a day to inspect it. Use Edit to set a target; locks keep a day in place. Past entries stay as recorded.</p></section>
-    <Section className="calendar-selection" title={dateLabel(selected)} detail={`${fmt(repsFor(data, selected))} reps logged · ${data.overrides[selected]?.locked ? 'target locked' : 'target movable'} · ${weekKey(selected)}`}><div className="training-selected-day"><div><span>Target</span><TargetBadge value={currentTarget(data, selected)} /></div><div><span>Logged</span><strong>{fmt(repsFor(data, selected))}</strong></div><div><span>Remaining</span><strong>{fmt(Math.max(0, currentTarget(data, selected) - repsFor(data, selected)))}</strong></div><div><span>Plan type</span><strong>{currentDay(data, selected)?.kind ?? 'custom'}</strong></div><div><span>Status</span><strong>{selected < today ? (currentTarget(data, selected) === 0 ? 'Rest or unplanned' : repsFor(data, selected) >= currentTarget(data, selected) ? 'Complete' : 'Missed / partial') : 'Upcoming'}</strong></div><div className="training-inline-actions"><button type="button" className="training-button training-button-quiet" aria-label={`${data.overrides[selected]?.locked ? 'Unlock' : 'Lock'} ${dateLabel(selected)}`} disabled={busy || selected < today} onClick={() => void toggleLock(selected)}>{data.overrides[selected]?.locked ? 'Unlock target' : 'Lock target'}</button><button type="button" className="training-button training-button-quiet" onClick={() => setMove(value => !value)} disabled={selected < today}>Move target</button><button type="button" className="training-button training-button-primary" onClick={() => { setMessage(''); void setTarget(selected) }} disabled={busy || selected < today}>Edit target</button></div></div>{data.checkIns[selected] && <p className="training-muted">Check-in: {data.checkIns[selected]}</p>}{move && <div className="training-move-row"><Field label="Move to date"><input type="date" min={today} max="2027-12-31" value={today > selected ? today : selected} onChange={event => { if (event.target.value) void moveTarget(selected, event.target.value) }} /></Field><p>Moving sets the selected day to rest and adds its target to the destination.</p></div>}</Section>
+    })}</div></div><p className="training-calendar-help">Select a day to inspect it. Use Edit to set a target; locks keep a day in place. Past entries stay as recorded. G, L and R mark good energy, low energy and rest.</p></section>
+    <Section className="calendar-selection" title={dateLabel(selected)} detail={`${fmt(repsFor(data, selected))} reps logged · ${data.overrides[selected]?.locked ? 'target locked' : 'target movable'} · ${weekKey(selected)}`}><div className="training-selected-day"><div><span>Target</span><TargetBadge value={currentTarget(data, selected)} /></div><div><span>Suggested</span><strong>{selectedLoad.suggested === null ? '-' : fmt(selectedLoad.suggested)}</strong></div><div><span>Logged</span><strong>{fmt(repsFor(data, selected))}</strong></div><div><span>Remaining</span><strong>{fmt(Math.max(0, (selectedLoad.suggested ?? 0) - repsFor(data, selected)))}</strong></div><div><span>Plan type</span><strong>{currentDay(data, selected)?.kind ?? 'custom'}</strong></div><div><span>Status</span><strong>{selectedLoad.energy === 'rest' ? 'Rest (your choice)' : selected < today ? (!selectedLoad.suggested ? 'Rest or unplanned' : repsFor(data, selected) >= selectedLoad.suggested ? 'Complete' : 'Missed / partial') : 'Upcoming'}</strong></div><div className="training-inline-actions"><button type="button" className="training-button training-button-quiet" aria-label={`${data.overrides[selected]?.locked ? 'Unlock' : 'Lock'} ${dateLabel(selected)}`} disabled={busy || selected < today} onClick={() => void toggleLock(selected)}>{data.overrides[selected]?.locked ? 'Unlock target' : 'Lock target'}</button><button type="button" className="training-button training-button-quiet" onClick={() => setMove(value => !value)} disabled={selected < today}>Move target</button><button type="button" className="training-button training-button-primary" onClick={() => { setMessage(''); void setTarget(selected) }} disabled={busy || selected < today}>Edit target</button></div></div>{isChallengeDate(selected) && selected <= today && <div className="energy-picker-block"><h3>Energy level</h3><EnergyPicker key={selected} data={data} day={selected} save={save} /></div>}{move && <div className="training-move-row"><Field label="Move to date"><input type="date" min={today} max="2027-12-31" value={today > selected ? today : selected} onChange={event => { if (event.target.value) void moveTarget(selected, event.target.value) }} /></Field><p>Moving sets the selected day to rest and adds its target to the destination.</p></div>}</Section>
     {recordsFor(data, selected).length > 0 && <Section title="Logged sets"><RecordList key={selected} records={recordsFor(data, selected)} save={save} /></Section>}
     {message && <Notice kind={message.includes('could not') || message.startsWith('Enter') ? 'error' : 'success'}>{message}</Notice>}
   </Page>

@@ -1,8 +1,15 @@
 import { MILESTONES, type Data } from './types.ts'
 import { dateKeys, isChallengeDate, weekKey } from './dates.ts'
+import { workload, type Energy } from './energy.ts'
 
-export interface BucketSummary { label: string; actual: number; target: number }
-export interface DailySummary { date: string; actual: number; target: number; cumulative: number; projected: number }
+export interface BucketSummary {
+  label: string; actual: number; target: number
+  suggested: number; good: number; low: number; rest: number; recoveryTargetDays: number
+}
+export interface DailySummary {
+  date: string; actual: number; target: number; cumulative: number; projected: number
+  planned: boolean; suggested: number; energy?: Energy; usesRecoveryTarget: boolean
+}
 export interface AnalyticsSummary {
   annual: number; progress: number; remaining: number; dailyAverage: number; weeklyAverage: number; monthlyAverage: number
   currentStreak: number; longestStreak: number; highestDay: { date: string; reps: number } | null
@@ -18,9 +25,14 @@ export function summarize(data: Data, asOf: string): AnalyticsSummary {
   const keys = dateKeys(), cutoff = asOf
   const actuals = new Map<string, number>()
   for (const s of data.sets ?? []) if (isChallengeDate(s.date)) actuals.set(s.date, (actuals.get(s.date) ?? 0) + n(s.reps))
-  const targets = new Map(data.plan.map(d => [d.date, n(d.target)]))
+  const plan = new Map(data.plan.map(d => [d.date, d]))
   const rest = new Set(data.plan.filter(day => day.kind !== 'training' && day.target === 0).map(day => day.date))
-  const days = keys.map(date => ({ date, actual: actuals.get(date) ?? 0, target: targets.get(date) ?? 0 }))
+  const days = keys.map(date => {
+    const planned = plan.get(date)
+    const { suggested, energy, usesRecoveryTarget } = workload(data, date, planned ?? null)
+    return { date, actual: actuals.get(date) ?? 0, target: n(planned?.target ?? 0), planned: !!planned,
+      suggested: n(suggested ?? 0), energy, usesRecoveryTarget }
+  })
   let cumulative = 0
   const known = days.filter(d => d.date <= cutoff)
   const passedActual = known.reduce((a, d) => a + d.actual, 0)
@@ -35,8 +47,13 @@ export function summarize(data: Data, asOf: string): AnalyticsSummary {
   for (const d of days) {
     const wk = weekKey(d.date), mo = monthLabel(d.date)
     for (const [map, label] of [[weekMap, wk], [monthMap, mo]] as const) {
-      const b = map.get(label) ?? { label, actual: 0, target: 0 }
-      b.actual += d.actual; b.target += d.target; map.set(label, b)
+      const b = map.get(label) ?? { label, actual: 0, target: 0, suggested: 0, good: 0, low: 0, rest: 0, recoveryTargetDays: 0 }
+      b.actual += d.actual; b.target += d.target; b.suggested += d.suggested
+      if (d.energy === 'ready') b.good++
+      else if (d.energy === 'reduce') b.low++
+      else if (d.energy === 'rest') b.rest++
+      if (d.usesRecoveryTarget) b.recoveryTargetDays++
+      map.set(label, b)
     }
   }
   const weekly = [...weekMap.values()], monthly = [...monthMap.values()]
@@ -47,7 +64,7 @@ export function summarize(data: Data, asOf: string): AnalyticsSummary {
   let currentStreak = 0
   for (const day of recordedDays) {
     if (day.actual > 0) currentStreak++
-    else if (!rest.has(day.date) && day.date !== cutoff) currentStreak = 0
+    else if (!rest.has(day.date) && day.energy !== 'rest' && day.date !== cutoff) currentStreak = 0
     longestStreak = Math.max(longestStreak, currentStreak)
   }
   const goal = n(data.settings.goal)

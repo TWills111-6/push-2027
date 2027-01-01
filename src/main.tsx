@@ -65,6 +65,7 @@ function App() {
   const cloudSync = useCloudSync()
   const [page, setPage] = useState(getPage)
   const [today, setToday] = useState(todayKey)
+  const observedToday = useRef(today)
   const [selected, select] = useState(initialDate)
   const [data, setData] = useState<Data>()
   const [error, setError] = useState('')
@@ -84,7 +85,14 @@ function App() {
   useEffect(() => {
     refresh()
     const unsubscribe = subscribeData(refresh)
-    const updateDay = () => setToday(todayKey())
+    const updateDay = () => {
+      const yesterday = observedToday.current
+      const next = todayKey()
+      if (next === yesterday) return
+      observedToday.current = next
+      setToday(next)
+      if (isChallengeDate(next)) select(date => date === yesterday ? next : date)
+    }
     const route = () => { setPage(getPage()); focusPage() }
     const interval = window.setInterval(updateDay, 30_000)
     window.addEventListener('hashchange', route)

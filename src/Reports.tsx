@@ -6,6 +6,7 @@ import { requestPersistence } from './storage.ts'
 import { MILESTONES, type Data, type Settings } from './types.ts'
 import type { ScreenProps } from './main.tsx'
 import { Icon, ScreenHeading } from './Presentation.tsx'
+import { EnergyHistory } from './EnergyHistory.tsx'
 
 const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
 type Point = { label: string; actual: number; comparison?: number }
@@ -72,6 +73,7 @@ export function Analytics({ data, today }: ScreenProps) {
       <Chart title="Actual versus projected progress" points={daily.map(day => ({label: day.date, actual: day.cumulative, comparison: day.projected}))} actualLabel="Actual" comparisonLabel="Projected" />
       <Chart bars title="Weekly volume" points={periods(latestWeeks)} actualLabel="Completed" comparisonLabel="Planned" />
     </div>
+    <EnergyHistory stats={stats} today={today} />
     <section className="panel stats-milestones"><h2>Milestones</h2>
       <ul>{MILESTONES.map(([name, goal]) => <li key={goal}><span><Icon name={stats.annual >= goal ? 'ready' : 'goal'} /> {name}</span>
         <span>{stats.annual >= goal ? 'Reached' : `${format.format(goal - stats.annual)} reps to go`}</span></li>)}</ul>

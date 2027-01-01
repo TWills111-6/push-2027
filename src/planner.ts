@@ -69,8 +69,8 @@ export function makePlan(data: Data, asOf: string): PlanResult {
     }
     const period = settings.recovery.reduce((percent, range) =>
       date >= range.start && date <= range.end ? Math.min(percent, range.percent) : percent, 100)
-    const check = data.checkIns[date]
-    const intensity = Math.min(period, check === 'rest' ? 0 : check === 'reduce' ? 50 : 100)
+    // Energy choices adjust the suggestion shown (energy.ts), never the saved plan.
+    const intensity = period
     const override = data.overrides[date]
     const openedRest = scheduledRest && override?.locked && override.target > 0
     const available = (!scheduledRest || openedRest) && intensity > 0

@@ -230,3 +230,19 @@ progress { display: block; width: 100%; height: .65rem; accent-color: var(--acce
 @media (prefers-reduced-transparency: reduce) {
   .nav-primary { background: var(--glass); backdrop-filter: none }
 }
+
+.energy-history { margin-block: var(--space) }
+.energy-range button[aria-pressed="true"] { background: var(--highlight); border-color: var(--accent) }
+.energy-key { margin: .4rem 0 0; font-size: .78rem; color: var(--muted) }
+.energy-periods { display: flex; justify-content: space-between; padding: .3rem 3.3% 0; color: var(--muted); font-size: .72rem }
+.report-chart .suggested-tick { stroke: var(--ink); stroke-width: 2.5; fill: none }
+.report-chart .chart-scale, .report-chart .energy-mark { fill: var(--muted); font-size: 10px }
+.report-chart .energy-mark { fill: var(--ink); font-weight: 700 }
+.chart-legend .is-tick::before { border-top: 3px solid var(--ink) }
+@media (forced-colors: active) {
+  .report-chart .suggested-tick { stroke: Highlight }
+  .report-chart .chart-scale, .report-chart .energy-mark { fill: CanvasText }
+}
+.energy-history table { font-size: .8rem }
+.energy-history :is(th, td) { padding-inline: .3rem }
+.energy-history tbody th { white-space: nowrap }

@@ -218,3 +218,11 @@
   .training-focus, .session-status { border-color: CanvasText }
   .track-lines { display: none }
 }
+
+.training-checkin > span { display: grid; gap: .1rem }
+.training-checkin small { color: var(--muted); font-size: .72rem; font-weight: 400 }
+.energy-summary { margin: .75rem 0 0; color: var(--muted); font-size: .85rem }
+.session-metrics small { display: block; color: var(--muted); font-size: .72rem }
+.day-energy { position: absolute; top: 1px; right: 3px; font-size: .6rem; font-weight: 700; line-height: 1.2; pointer-events: none }
+.training-calendar-cell { position: relative }
+.energy-picker-block { margin-top: 1rem }

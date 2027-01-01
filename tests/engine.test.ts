@@ -38,7 +38,7 @@ test('planner is deterministic, respects snapshots, overrides and annual shortfa
   assert.equal(a.projected, a.days.filter(d => d.date >= '2027-01-02').reduce((s, d) => s + d.target, 0) + 5)
 })
 
-test('planner classifies recovery and check-in rest days', () => {
+test('planner classifies recovery ranges and keeps energy choices out of the saved plan', () => {
   const data = emptyData()
   data.settings.goal = 9000
   data.settings.baseline = 20
@@ -50,7 +50,8 @@ test('planner classifies recovery and check-in rest days', () => {
   const result = makePlan(data, '2027-01-01')
   assert.equal(result.days[0].target, 10)
   assert.equal(result.days[0].kind, 'recovery')
-  assert.equal(result.days[1].target, 0)
+  assert.equal(result.days[1].target, 20)
+  assert.equal(result.days[1].kind, 'training')
 })
 
 test('each planner model produces stable whole-number targets and obeys weekly limits', () => {
