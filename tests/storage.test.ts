@@ -48,13 +48,23 @@ test('subscriber gets same-tab notification and can unsubscribe', async () => {
 
 test('subscriber receives changes broadcast by another tab once', async () => {
   let calls = 0
-  const unsubscribe = subscribeData(() => calls++)
+  let notify!: () => void
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  const received = new Promise<void>((resolve, reject) => {
+    notify = resolve
+    timeout = setTimeout(() => reject(new Error('Cross-tab notification was not delivered.')), 2000)
+  })
+  const unsubscribe = subscribeData(() => { calls++; notify() })
   const otherTab = new BroadcastChannel('push-2027-data')
-  otherTab.postMessage({ type: 'data-changed', source: 'other-tab' })
-  await new Promise(resolve => setTimeout(resolve, 0))
-  assert.equal(calls, 1)
-  otherTab.close()
-  unsubscribe()
+  try {
+    otherTab.postMessage({ type: 'data-changed', source: 'other-tab' })
+    await received
+    assert.equal(calls, 1)
+  } finally {
+    clearTimeout(timeout)
+    otherTab.close()
+    unsubscribe()
+  }
 })
 
 test('historical valid dates are accepted, invalid civil dates are rejected', async () => {
